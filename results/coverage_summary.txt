@@ -1,0 +1,226 @@
+Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
+Start time: 23:03:46 on Dec 07,2026
+vcover report -byfile -code sbcf build\cov_merged.ucdb 
+Coverage Report Summary Data by file
+
+=================================================================================
+=== File: rtl/common/do254_glitch_filter.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                            6         6         0     100.0
+    Branches                         5         5         0     100.0
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/common/do254_rst_sync.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                            3         3         0     100.0
+    Branches                         2         2         0     100.0
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/common/do254_sync_ff.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                            9         9         0     100.0
+    Branches                         2         2         0     100.0
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/common/do254_sync_fifo.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           25        25         0     100.0
+    Branches                        12        12         0     100.0
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/i2c/i2c_master_apb_top.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           45        42         3      93.3
+    Branches                        27        24         3      88.8
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/i2c/i2c_master_core.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                          290       234        56      80.6
+    Branches                       157       124        33      78.9
+    FEC Condition Terms             18        13         5      72.2
+    FSMs                                                        79.1
+        States                      14        14         0     100.0
+        Transitions                 36        21        15      58.3
+
+=================================================================================
+=== File: rtl/i2c/i2c_slave_apb_top.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           45        40         5      88.8
+    Branches                        27        22         5      81.4
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/i2c/i2c_slave_core.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                          136       112        24      82.3
+    Branches                        67        57        10      85.0
+    FEC Condition Terms              4         0         4       0.0
+    FSMs                                                        84.2
+        States                       7         7         0     100.0
+        Transitions                 19        13         6      68.4
+
+=================================================================================
+=== File: rtl/serial_subsys_apb_top.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           20        20         0     100.0
+    Branches                         8         8         0     100.0
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/spi/spi_master_apb_top.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           55        50         5      90.9
+    Branches                        27        22         5      81.4
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/spi/spi_master_core.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                          106       103         3      97.1
+    Branches                        56        52         4      92.8
+    FEC Condition Terms              7         3         4      42.8
+    FSMs                                                        83.3
+        States                       5         5         0     100.0
+        Transitions                  9         6         3      66.6
+
+=================================================================================
+=== File: rtl/spi/spi_slave_apb_top.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           49        44         5      89.7
+    Branches                        27        22         5      81.4
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/spi/spi_slave_core.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           73        69         4      94.5
+    Branches                        55        48         7      87.2
+    FEC Condition Terms             15         8         7      53.3
+    FSMs                                                        90.0
+        States                       3         3         0     100.0
+        Transitions                  5         4         1      80.0
+
+=================================================================================
+=== File: rtl/uart/uart_apb_top.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           53        50         3      94.3
+    Branches                        27        24         3      88.8
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/uart/uart_baud_gen.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           14        11         3      78.5
+    Branches                         5         4         1      80.0
+    FEC Condition Terms              0         0         0     100.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/uart/uart_core.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           20        17         3      85.0
+    Branches                        13        11         2      84.6
+    FEC Condition Terms             10         2         8      20.0
+    FSMs                                                       100.0
+        States                       0         0         0     100.0
+        Transitions                  0         0         0     100.0
+
+=================================================================================
+=== File: rtl/uart/uart_rx.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           92        88         4      95.6
+    Branches                        80        75         5      93.7
+    FEC Condition Terms              5         1         4      20.0
+    FSMs                                                        90.9
+        States                       6         6         0     100.0
+        Transitions                 11         9         2      81.8
+
+=================================================================================
+=== File: rtl/uart/uart_tx.v
+=================================================================================
+    Enabled Coverage            Active      Hits    Misses % Covered
+    ----------------            ------      ----    ------ ---------
+    Stmts                           69        69         0     100.0
+    Branches                        47        47         0     100.0
+    FEC Condition Terms              3         3         0     100.0
+    FSMs                                                        86.3
+        States                       6         6         0     100.0
+        Transitions                 11         8         3      72.7
+
+
+Total Coverage By File (code coverage only, filtered view): 77.0%
+
+End time: 23:03:46 on Dec 07,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0

@@ -1,0 +1,20 @@
+# Build outputs and Vivado/ModelSim artifacts
+/build/
+/.Xil/
+/work/
+*.log
+*.jou
+*.pb
+*.wdb
+*.wlf
+*.ucdb
+*.vvp
+*.vcd
+*.vstf
+*.str
+transcript
+vsim_stacktrace.vstf
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
