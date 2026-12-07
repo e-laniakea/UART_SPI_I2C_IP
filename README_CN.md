@@ -114,7 +114,6 @@ Vivado 2022.2 面向 `xc7a35tcpg236-1`、`100 MHz`（`10.0 ns`）约束的综合
 3. NXP Semiconductors, *UM10204: I2C-bus Specification and User Manual*, Rev. 7.0, 2021.
 4. Motorola, *M68HC11 Reference Manual (SPI Section 8)*.
 5. C. E. Cummings, *"Clock Domain Crossing (CDC) Design & Verification Techniques Using SystemVerilog"*, SNUG Boston, 2008.
-6. 开源高可靠/整洁架构参考：`alexforencich/verilog-i2c`、`ZipCPU/wbuart32`、`lowRISC/opentitan`。
 
 ## 开源许可
 
