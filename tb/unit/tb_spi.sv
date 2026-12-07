@@ -146,11 +146,11 @@ module tb_spi;
         end
 
         // 4. cs_hold 6-byte continuous burst across CPHA=0 and CPHA=1 + IRQ check
-        for (int burst_cpha = 0; burst_cpha <= 1; burst_cpha++) begin
+        for (int burst_mode = 0; burst_mode < 4; burst_mode++) begin
             wr_m(A_CTRL, 32'h0000_0006);
             wr_s(A_CTRL, 32'h0000_0006);
-            wr_m(A_CFG,  {10'd0, 3'd1, 1'b0, burst_cpha[0], 1'b0, 16'd5});
-            wr_s(A_CFG,  {13'd0, 1'b0, burst_cpha[0], 1'b0, 16'h00A5});
+            wr_m(A_CFG,  {10'd0, 3'd1, 1'b0, burst_mode[0], burst_mode[1], 16'd5});
+            wr_s(A_CFG,  {13'd0, 1'b0, burst_mode[0], burst_mode[1], 16'h00A5});
             wr_s(A_CTRL, 32'h0000_0001);
             for (int i = 0; i < 6; i++) wr_s(A_TX, 32'h90 + i);
             wr_m(A_IRQ_EN, 32'h0000_0004); // rx_avail
@@ -164,7 +164,7 @@ module tb_spi;
                 rd_m(A_RX, rm);
                 rd_s(A_RX, rs);
                 if (rm[7:0] !== (8'h90 + 8'(i)) || rs[7:0] !== (8'h10 + 8'(i))) begin
-                    $display("ERROR: Burst(cpha=%0d)[%0d] M_RX=0x%02h S_RX=0x%02h", burst_cpha, i, rm[7:0], rs[7:0]);
+                    $display("ERROR: Burst(mode=%0d)[%0d] M_RX=0x%02h S_RX=0x%02h", burst_mode, i, rm[7:0], rs[7:0]);
                     err_cnt++;
                 end
             end

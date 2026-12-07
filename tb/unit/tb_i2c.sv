@@ -225,8 +225,73 @@ module tb_i2c;
         rd_s(A_RX, val);
         if (val[7:0] !== 8'h5C) begin $display("ERROR: Post-SEU I2C transfer got=0x%02h", val[7:0]); err_cnt++; end
 
+        // Fill exactly 16 free slots. The 16th must ACK; the next must NACK.
+        for (int i=0; i<17; i++) begin
+            wr_m(A_TX, CMD_START | CMD_WRITE | 'hA4);
+            wr_m(A_TX, CMD_WRITE | CMD_STOP | i);
+            wait_m_idle();
+            rd_m(A_STATUS,val);
+            if (val[16] !== (i==16)) $fatal(1,"wrong I2C ACK for byte %d",i);
+        end
+        rd_s(A_LVL,val);
+        if (val[15:0] != 16) $fatal(1,"slave occupancy mismatch");
+        for (int i=0;i<16;i++) begin
+            rd_s(A_RX,val);
+            if (val[7:0] !== i[7:0]) $fatal(1,"slave RX data mismatch");
+        end
         wr_s(A_CTRL, 0);
         wr_m(A_CFG, 12);
+        wr_m(A_TIMEOUT, 100);
+        wr_m(A_ERR_CLR,'hff);
+        wr_m(A_TX,CMD_START | CMD_WRITE | 'hff);
+        wait (dut_m.u_core.state == 3); // first data bit, SDA released
+        ext_scl_low=1;
+        wait_m_idle();
+        ext_scl_low=0;
+        repeat(20) @(negedge clk);
+        rd_m(A_STATUS,val);
+        if (!val[18] || !val[1] || !sda_bus || !scl_bus) $fatal(1,"owned timeout setup");
+        wr_m(A_CTRL,2); // disable, flush pending commands
+        wr_m(A_ERR_CLR,4); // explicit recovery with idle physical bus
+        wr_m(A_CTRL,'h21);
+        wr_s(A_CTRL,'h21);
+        wr_m(A_TX,CMD_START | CMD_WRITE | 'hA4);
+        wr_m(A_TX,CMD_WRITE | CMD_STOP | 'hB7);
+        wait_m_idle();
+        rd_m(A_STATUS,val);
+        if (val[18] || val[16] || val[1]) $fatal(1,"failed to resume after owned timeout");
+        rd_s(A_RX,val);
+        if (val[7:0] !== 8'hB7) $fatal(1,"first post-recovery byte lost");
+        wr_s(A_CTRL,0);
+        wr_m(A_TX,CMD_START | CMD_STOP);
+        wait (dut_m.u_core.state == 7); // STOP_A: SDA still driven low
+        ext_sda_low=1;
+        wait_m_idle();
+        rd_m(A_STATUS,val);
+        if (!val[18] || !val[1]) $fatal(1,"missing STOP silently succeeded");
+        ext_sda_low=0;
+        repeat(20) @(negedge clk);
+        wr_m(A_ERR_CLR,4);
+        wr_m(A_TIMEOUT,0);
+        // APB FIFO status/W1C bits: RX underflow, TX overflow, RX overflow.
+        wr_m(A_CTRL,6);
+        rd_m(A_RX,val);
+        for (int i=0;i<17;i++) wr_m(A_TX,0);
+        rd_m(A_STATUS,val);
+        if (val[22:20] !== 3'b101) $fatal(1,"TX overflow / RX underflow map");
+        wr_m(A_ERR_CLR,'h10);
+        rd_m(A_STATUS,val);
+        if (val[22:20] !== 3'b100) $fatal(1,"TX overflow W1C isolation");
+        wr_m(A_CTRL,'h23); // enable and discard dummy TX entries
+        for (int i=0;i<17;i++) begin
+            wr_m(A_TX,CMD_START | CMD_READ | CMD_NACK_RD | CMD_STOP);
+            wait_m_idle();
+        end
+        rd_m(A_STATUS,val);
+        if (val[22:20] !== 3'b110) $fatal(1,"RX overflow map");
+        wr_m(A_ERR_CLR,'h60);
+        rd_m(A_STATUS,val);
+        if (val[22:20] !== 3'b000) $fatal(1,"RX flags W1C");
         ext_sda_low = 1; // peer START, then a long high data bit (not STOP)
         repeat (20) @(negedge clk);
         ext_scl_low = 1;
@@ -234,6 +299,16 @@ module tb_i2c;
         ext_sda_low = 0;
         repeat (20) @(negedge clk);
         ext_scl_low = 0;
+        // Even a W1C following timeout waiting for a peer must not grant ownership.
+        wr_m(A_TIMEOUT,50);
+        wr_m(A_TX,CMD_START | CMD_STOP);
+        wait_m_idle();
+        wr_m(A_CTRL,0);
+        wr_m(A_ERR_CLR,4);
+        rd_m(A_STATUS,val);
+        if (!val[1]) $fatal(1,"cleared peer ownership on external timeout");
+        wr_m(A_TIMEOUT,0);
+        wr_m(A_CTRL,'h21);
         wr_m(A_TX, CMD_START | CMD_STOP);
         repeat (100) begin
             @(negedge clk);

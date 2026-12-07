@@ -73,6 +73,7 @@ module i2c_master_core #(
     localparam [3:0] ST_STOP_B  = 4'd8;
     localparam [3:0] ST_HOLD    = 4'd9;
     localparam [3:0] ST_STOP_FREE = 4'd10;
+    localparam [3:0] ST_BUF = 4'd11;
 
     assign scl_o = 1'b0;
     assign sda_o = 1'b0;
@@ -97,19 +98,35 @@ module i2c_master_core #(
     reg sda_f_d;
     reg scl_f_d;
     reg bus_busy_r;
+    reg in_txn; // Master owns bus after START until STOP/arb_loss/timeout
+    wire stop_seen = scl_f && !sda_f_d && sda_f;
+    reg recoverable, owned_last;
+    wire owned_fault;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             scl_f_d    <= 1'b1;
             sda_f_d    <= 1'b1;
             bus_busy_r <= 1'b0;
+            recoverable <= 1'b0;
+            owned_last <= 1'b0;
         end else begin
             scl_f_d <= scl_f;
             sda_f_d <= sda_f;
-            if (scl_f && sda_f_d && !sda_f)
+            owned_last <= in_txn;
+            if (owned_fault) recoverable <= 1'b1;
+            if (scl_f && sda_f_d && !sda_f) begin
+                recoverable <= 1'b0;
                 bus_busy_r <= 1'b1; // External or local START observed
-            else if (scl_f && !sda_f_d && sda_f)
+            end else if (stop_seen) begin
+                recoverable <= 1'b0;
                 bus_busy_r <= 1'b0; // External or local STOP observed
+            end
+            // Explicit software recovery only: a high data bit alone is NOT idle.
+            else if (recoverable && !en && !busy && scl_f && sda_f && (| (err_clr & 8'h84))) begin
+                bus_busy_r <= 1'b0;
+                recoverable <= 1'b0;
+            end
         end
     end
 
@@ -183,13 +200,13 @@ module i2c_master_core #(
     reg        cmd_write;
     reg        cmd_stop;
     reg        cmd_nack_rd;
-    reg        in_txn;       // Master owns bus after START until STOP/arb_loss/timeout
     reg [31:0] wd_cnt;
 
     reg        nack_p;
     reg        arb_lost_p;
     reg        timeout_p;
     reg        fsm_err_p;
+    assign owned_fault = owned_last && (timeout_p || fsm_err_p);
 
     assign busy = (state != ST_IDLE) || in_txn;
 
@@ -633,6 +650,7 @@ module i2c_master_core #(
                         end
                     end else if (clk_cnt >= q_period) begin
                         sda_oe_n <= 1'b1; // Release SDA while SCL is high => STOP
+                        wd_cnt   <= 32'd0;
                         clk_cnt  <= 16'd0;
                         state    <= ST_STOP_FREE;
                     end else begin
@@ -641,6 +659,19 @@ module i2c_master_core #(
                 end
 
                 ST_STOP_FREE: begin
+                    if (stop_seen) begin
+                        clk_cnt <= 16'd0;
+                        state <= ST_BUF;
+                    end else if (timeout_cycles != 0) begin
+                        if (wd_cnt >= timeout_cycles) begin
+                            timeout_p <= 1'b1;
+                            in_txn <= 1'b0;
+                            state <= ST_IDLE;
+                        end else wd_cnt <= wd_cnt + 1'b1;
+                    end
+                end
+
+                ST_BUF: begin
                     if (clk_cnt >= q_period) begin
                         clk_cnt <= 16'd0;
                         in_txn  <= 1'b0;

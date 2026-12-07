@@ -1,5 +1,5 @@
 Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
-Start time: 23:56:42 on Dec 07,2026
+Start time: 00:26:52 on Dec 08,2026
 vcover report -byfile -code sbcf build/cov_merged.ucdb
 Coverage Report Summary Data by file
 
@@ -68,12 +68,12 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                          292       238        54      81.5
-    Branches                       159       127        32      79.8
-    FEC Condition Terms             20        16         4      80.0
-    FSMs                                                        80.2
-        States                      15        15         0     100.0
-        Transitions                 38        23        15      60.5
+    Stmts                          307       263        44      85.6
+    Branches                       168       145        23      86.3
+    FEC Condition Terms             23        16         7      69.5
+    FSMs                                                        83.7
+        States                      16        16         0     100.0
+        Transitions                 40        27        13      67.5
 
 =================================================================================
 === File: rtl/i2c/i2c_slave_apb_top.v
@@ -92,12 +92,12 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                          136       112        24      82.3
-    Branches                        67        57        10      85.0
+    Stmts                          138       115        23      83.3
+    Branches                        69        60         9      86.9
     FEC Condition Terms              4         0         4       0.0
-    FSMs                                                        84.2
+    FSMs                                                        86.8
         States                       7         7         0     100.0
-        Transitions                 19        13         6      68.4
+        Transitions                 19        14         5      73.6
 
 =================================================================================
 === File: rtl/serial_subsys_apb_top.v
@@ -220,7 +220,7 @@ Coverage Report Summary Data by file
         Transitions                 11         8         3      72.7
 
 
-Total Coverage By File (code coverage only, filtered view): 77.8%
+Total Coverage By File (code coverage only, filtered view): 78.4%
 
-End time: 23:56:42 on Dec 07,2026, Elapsed time: 0:00:00
+End time: 00:26:52 on Dec 08,2026, Elapsed time: 0:00:00
 Errors: 0, Warnings: 0

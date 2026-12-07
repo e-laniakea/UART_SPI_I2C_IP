@@ -62,7 +62,7 @@ module spi_slave_core #(
 
     localparam [1:0] ST_IDLE   = 2'd0;
     localparam [1:0] ST_ACTIVE = 2'd1;
-    // State 2'd3 intentionally unused for SEU detection
+    // States 2'd2 and 2'd3 intentionally unused for SEU detection
 
     // synthesis translate_off
     initial begin

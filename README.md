@@ -1,5 +1,7 @@
 # UART_SPI_I2C_IP
 
+**I²C fault recovery:** Configure a nonzero watchdog if a stuck line must time out. STOP completion requires an observed filtered STOP edge, then a bus-free delay. After a timeout or FSM fault *while this master owned the bus*, disable the master and flush stale commands; verify externally that no peer owns the bus and both lines are released. Then write `ERR_CLR` bit 2 or 7 and re-enable. This clears stale local ownership, not a physical stuck line. A peer START is never cleared merely because both wires read high; arbitration loss must wait for peer STOP.
+
 **Interface details:** SPI slave TX words are consumed on the first sampled bit, not by a speculative preload between words. UART RX captures width/parity at the start edge; change the shared baud divisor only while TX and RX are idle. I²C initial START waits for a peer STOP if a START was observed; an owned repeated START does not. Initialize the bus idle after reset. An I²C master STOP has separate release and completion intervals for every 16-bit prescale. Master error/W1C bits are `0=NACK, 1=arbitration lost, 2=timeout, 4=TX overflow, 5=RX overflow, 6=RX underflow, 7=FSM` (bit 3 reserved).
 
 [English](README.md) | [中文文档](README_CN.md)
@@ -15,12 +17,12 @@ DO-254-oriented, vendor-neutral **UART, SPI Master/Slave, and I2C Master/Slave**
 
 | Core | Interface | Key Capabilities | Artix-7 LUTs / FFs | Est. Fmax | Stmt / Branch / FSM State Cov |
 |---|---|---|---:|---:|---:|
-| **`uart_apb_top`** | APB3 + TX/RX | 16x 3-sample majority RX, 5–8b, parity/stop, BIT loopback, error counters, timeout | 409 / 278 | 237.08 MHz | 93.7% / 91.9% / 100% |
-| **`spi_master_apb_top`** | APB3 + SPI M | 4 `(CPOL,CPHA)` modes, 8/16/32b, MSB/LSB, 1–8 CS, `cs_hold` burst, BIT loopback | 265 / 201 | 204.62 MHz | 95.0% / 89.2% / 100% |
-| **`spi_slave_apb_top`** | APB3 + SPI S | 100% `clk`-sync (`ASYNC_REG`), 4 modes, tri-state MISO, TX underrun & CS abort detect | 261 / 173 | 266.74 MHz | 92.6% / 85.4% / 100% |
-| **`i2c_master_apb_top`** | APB3 + Open-Drain | Std/Fast/Fm+, command FIFO, ReSTART, stretch wait, `arb_lost`, `bus_timeout` | 447 / 262 | 179.08 MHz | 82.4% / 80.4% / 100% |
-| **`i2c_slave_apb_top`** | APB3 + Open-Drain | 7-bit addr, 3-cycle deglitch, START/ReSTART/STOP, SCL clock stretching, timeout | 335 / 204 | 205.38 MHz | 84.0% / 84.0% / 100% |
-| **`serial_subsys_apb_top`** | APB3 (12b addr) | Decodes all 5 cores (`0x000..0x4FF`) + `pslverr` + `irq_vec[4:0]` | 1747 / 1118 | 179.08 MHz | 89.3% / 87.1% / 100% (overall) |
+| **`uart_apb_top`** | APB3 + TX/RX | 16x 3-sample majority RX, 5–8b, parity/stop, BIT loopback, error counters, timeout | 409 / 278 | 237.08 MHz | 94.9% / 93.6% / 100.0% |
+| **`spi_master_apb_top`** | APB3 + SPI M | 4 `(CPOL,CPHA)` modes, 8/16/32b, MSB/LSB, 1–8 CS, `cs_hold` burst, BIT loopback | 265 / 201 | 204.62 MHz | 95.0% / 89.2% / 100.0% |
+| **`spi_slave_apb_top`** | APB3 + SPI S | 100% `clk`-sync (`ASYNC_REG`), 4 modes, tri-state MISO, TX underrun & CS abort detect | 261 / 173 | 266.74 MHz | 92.9% / 89.2% / 100.0% |
+| **`i2c_master_apb_top`** | APB3 + Open-Drain | Std/Fast/Fm+, command FIFO, ReSTART, stretch wait, `arb_lost`, `bus_timeout` | 447 / 262 | 179.08 MHz | 86.6% / 86.7% / 100.0% |
+| **`i2c_slave_apb_top`** | APB3 + Open-Drain | 7-bit addr, 3-cycle deglitch, START/ReSTART/STOP, SCL clock stretching, timeout | 335 / 204 | 205.38 MHz | 84.7% / 85.4% / 100.0% |
+| **`serial_subsys_apb_top`** | APB3 (12b addr) | Decodes all 5 cores (`0x000..0x4FF`) + `pslverr` + `irq_vec[4:0]` | 1747 / 1118 | 179.08 MHz | 90.8% / 89.5% / 100.0% (overall) |
 
 All 6 tops synthesize with `0` Block RAMs and `0` inferred latches on Artix-7 (`xc7a35tcpg236-1`).
 
@@ -83,7 +85,7 @@ Executed in ModelSim SE-64 10.5 (`.\scripts\run_sim.ps1`):
 - **`tb_spi` (PASS)**: Back-to-back Master↔Slave across all 4 `(CPOL, CPHA)` modes, MSB/LSB, multi-CS, `cs_hold` bursts (`CPHA=0/1`), BIT loopback, slave underrun, premature `cs_n` abort, SEU Master `3'd7` & Slave `2'd3` state recovery.
 - **`tb_i2c` (PASS)**: Open-drain pull-up bus at Std/Fast/Fm+, multi-byte write/read, Repeated-START register read, slave SCL stretching, 1-cycle glitch rejection, NACK handling, multi-master `arb_lost`, stuck-SCL `bus_timeout` recovery, SEU Master `4'd15` & Slave `3'd7` state recovery.
 - **`serial_uvm_tb` (PASS)**: UVM 1.2 APB agent + scoreboard verified `24` concurrent multi-peripheral payload/ID/error transactions with `100.00%` APB functional coverage.
-- **Merged `vcover` Code Coverage ([results/coverage_summary.txt](results/coverage_summary.txt))**: **89.3%** Statements (`992/1110`), **87.1%** Branches (`561/644`), **100.0%** FSM States (`41/41`), **67.0%** FSM Transitions (`61/91`).
+- **Merged `vcover` Code Coverage ([results/coverage_summary.txt](results/coverage_summary.txt))**: **90.8%** Statements (`1021/1125`), **89.5%** Branches (`573/640`), **100.0%** FSM States (`42/42`), **71.7%** FSM Transitions (`66/92`).
 
 ## Artix-7 OOC Synthesis
 

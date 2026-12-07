@@ -1,5 +1,7 @@
 # UART_SPI_I2C_IP
 
+**I²C 故障恢复：** 要求卡线能超时时，应配置非零看门狗。STOP 完成需先观察到滤波后的 STOP 边沿，再等待空闲间隔。本机持有总线时若超时或发生 FSM 故障，先禁用主机并清空过期命令；从系统侧确认没有其他主机持有总线、两线均已释放，再写 `ERR_CLR` 的 bit 2 或 7，最后重新使能。此操作只清除本机残留的占用记录，不能释放被外设拉低的引脚。不会仅凭两线为高解除外部 START；仲裁丢失后仍须等待对方 STOP。
+
 **接口约定：** SPI 从机在首位实际采样时消费 TX 字，字间预装不会提前出队。UART RX 在起始沿锁存位宽与校验格式；共享波特率分频仅在收发均空闲时修改。I²C 已观察到外部 START 时，首次 START 等待对方 STOP，本机持有总线的重复 START 不受此限制；复位后应从空闲总线开始。STOP 的释放和完成分段计时，支持完整 16 位分频范围。主机错误/W1C 位：`0=NACK，1=仲裁丢失，2=超时，4=TX 溢出，5=RX 溢出，6=RX 下溢，7=FSM`，bit 3 保留。
 
 [English](README.md) | [中文文档](README_CN.md)
@@ -15,12 +17,12 @@
 
 | IP 核 | 接口 | 核心特性 | Artix-7 LUTs / FFs | 估算 Fmax | 语句 / 分支 / 状态机状态覆盖率 |
 |---|---|---|---:|---:|---:|
-| **`uart_apb_top`** | APB3 + TX/RX | 16 倍过采样 3 样本表决、5–8 位、校验/停止位、BIT 环回、错误计数、超时 | 409 / 278 | 237.08 MHz | 93.7% / 91.9% / 100% |
-| **`spi_master_apb_top`** | APB3 + SPI 主机 | 4 种 `(CPOL,CPHA)` 模式、8/16/32 位、MSB/LSB、1–8 片选、`cs_hold` 突发、BIT | 265 / 201 | 204.62 MHz | 95.0% / 89.2% / 100% |
-| **`spi_slave_apb_top`** | APB3 + SPI 从机 | 100% `clk` 同步（`ASYNC_REG`）、4 模式、三态 MISO、TX 下溢与 CS 中止检测 | 261 / 173 | 266.74 MHz | 92.6% / 85.4% / 100% |
-| **`i2c_master_apb_top`** | APB3 + 开漏 | Std/Fast/Fm+、命令 FIFO、ReSTART 读、从机拉伸等待、`arb_lost`、`bus_timeout` | 447 / 262 | 179.08 MHz | 82.4% / 80.4% / 100% |
-| **`i2c_slave_apb_top`** | APB3 + 开漏 | 7 位可配地址、3 拍去毛刺、START/ReSTART/STOP、SCL 时钟拉伸、超时恢复 | 335 / 204 | 205.38 MHz | 84.0% / 84.0% / 100% |
-| **`serial_subsys_apb_top`** | APB3 (12b 地址) | 集成全部 5 核（`0x000..0x4FF`）+ 错址 `pslverr` + `irq_vec[4:0]` | 1747 / 1118 | 179.08 MHz | 89.3% / 87.1% / 100%（整库） |
+| **`uart_apb_top`** | APB3 + TX/RX | 16 倍过采样 3 样本表决、5–8 位、校验/停止位、BIT 环回、错误计数、超时 | 409 / 278 | 237.08 MHz | 94.9% / 93.6% / 100.0% |
+| **`spi_master_apb_top`** | APB3 + SPI 主机 | 4 种 `(CPOL,CPHA)` 模式、8/16/32 位、MSB/LSB、1–8 片选、`cs_hold` 突发、BIT | 265 / 201 | 204.62 MHz | 95.0% / 89.2% / 100.0% |
+| **`spi_slave_apb_top`** | APB3 + SPI 从机 | 100% `clk` 同步（`ASYNC_REG`）、4 模式、三态 MISO、TX 下溢与 CS 中止检测 | 261 / 173 | 266.74 MHz | 92.9% / 89.2% / 100.0% |
+| **`i2c_master_apb_top`** | APB3 + 开漏 | Std/Fast/Fm+、命令 FIFO、ReSTART 读、从机拉伸等待、`arb_lost`、`bus_timeout` | 447 / 262 | 179.08 MHz | 86.6% / 86.7% / 100.0% |
+| **`i2c_slave_apb_top`** | APB3 + 开漏 | 7 位可配地址、3 拍去毛刺、START/ReSTART/STOP、SCL 时钟拉伸、超时恢复 | 335 / 204 | 205.38 MHz | 84.7% / 85.4% / 100.0% |
+| **`serial_subsys_apb_top`** | APB3 (12b 地址) | 集成全部 5 核（`0x000..0x4FF`）+ 错址 `pslverr` + `irq_vec[4:0]` | 1747 / 1118 | 179.08 MHz | 90.8% / 89.5% / 100.0%（整库） |
 
 全部 6 个综合顶层在 Artix-7（`xc7a35tcpg236-1`）上均实现 **0 BRAM、0 Latch**。
 
@@ -83,7 +85,7 @@ UART_SPI_I2C_IP/
 - **`tb_spi`（PASS）**：Master↔Slave 覆盖 4 种 `(CPOL, CPHA)`、MSB/LSB、多片选、`cs_hold` 突发（`CPHA=0/1`）、BIT 环回、从机下溢、片选提前拉高中止，以及主从 FSM 非法状态 SEU 恢复。
 - **`tb_i2c`（PASS）**：真实开漏线与上拉总线，覆盖 Std/Fast/Fm+、多字节读写、Repeated-START 读寄存器、从机 SCL 时钟拉伸、1 拍毛刺抑制、NACK 处理、多主机仲裁丢失 `arb_lost`、SCL 卡死超时 `bus_timeout` 恢复，以及主从 SEU 恢复。
 - **`serial_uvm_tb`（PASS）**：UVM 1.2 APB Agent + 计分板并发校验 24 笔多外设传输，APB 槽位与读写功能覆盖率 **100.00%**。
-- **`vcover` 合并代码覆盖率（[results/coverage_summary.txt](results/coverage_summary.txt)）**：语句 **89.3%**（`992/1110`）、分支 **87.1%**（`561/644`）、FSM 状态 **100.0%**（`41/41`）、FSM 跳转 **67.0%**（`61/91`）。
+- **`vcover` 合并代码覆盖率（[results/coverage_summary.txt](results/coverage_summary.txt)）**：语句 **90.8%**（`1021/1125`）、分支 **89.5%**（`573/640`）、FSM 状态 **100.0%**（`42/42`）、FSM 跳转 **71.7%**（`66/92`）。
 
 ## Artix-7 OOC 综合结果
 

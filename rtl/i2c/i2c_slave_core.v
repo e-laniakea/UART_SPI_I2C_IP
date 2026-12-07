@@ -163,6 +163,7 @@ module i2c_slave_core #(
     reg [2:0]  bit_cnt;
     reg [7:0]  shift_reg;
     reg        rw_dir;
+    reg        rx_accepted;
     reg        stretch_wait;
     reg [31:0] wd_cnt;
     reg        tx_udf_p;
@@ -181,6 +182,7 @@ module i2c_slave_core #(
             wd_cnt       <= 32'd0;
             tx_pop       <= 1'b0;
             rx_push      <= 1'b0;
+            rx_accepted  <= 1'b0;
             rx_push_data <= 8'd0;
             scl_oe_n     <= 1'b1;
             sda_oe_n     <= 1'b1;
@@ -188,6 +190,9 @@ module i2c_slave_core #(
             timeout_p    <= 1'b0;
             fsm_err_p    <= 1'b0;
         end else begin
+            // Same edge and conditions as the FIFO write; do not sample full
+            // again in the ACK phase (the accepted word may have filled it).
+            if (rx_push) rx_accepted <= !rx_full && !rx_fifo_flush;
             tx_pop    <= 1'b0;
             rx_push   <= 1'b0;
             tx_udf_p  <= 1'b0;
@@ -299,9 +304,8 @@ module i2c_slave_core #(
                                 bit_cnt  <= 3'd0;
                                 state    <= ST_RX_DATA;
                             end else begin
-                                // ACK unless RX FIFO is full
-                                sda_oe_n <= rx_full ? 1'b1 : 1'b0;
-                                if (rx_full)
+                                sda_oe_n <= !rx_accepted;
+                                if (!rx_accepted)
                                     state <= ST_IDLE;
                             end
                         end
