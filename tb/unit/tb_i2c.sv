@@ -225,6 +225,41 @@ module tb_i2c;
         rd_s(A_RX, val);
         if (val[7:0] !== 8'h5C) begin $display("ERROR: Post-SEU I2C transfer got=0x%02h", val[7:0]); err_cnt++; end
 
+        wr_s(A_CTRL, 0);
+        wr_m(A_CFG, 12);
+        ext_sda_low = 1; // peer START, then a long high data bit (not STOP)
+        repeat (20) @(negedge clk);
+        ext_scl_low = 1;
+        repeat (20) @(negedge clk);
+        ext_sda_low = 0;
+        repeat (20) @(negedge clk);
+        ext_scl_low = 0;
+        wr_m(A_TX, CMD_START | CMD_STOP);
+        repeat (100) begin
+            @(negedge clk);
+            if (!m_sda_oe_n || !m_scl_oe_n) $fatal(1, "START on busy peer bus");
+        end
+        ext_scl_low = 1;
+        repeat (20) @(negedge clk);
+        ext_sda_low = 1;
+        repeat (20) @(negedge clk);
+        ext_scl_low = 0;
+        repeat (20) @(negedge clk);
+        ext_sda_low = 0; // peer STOP
+        wait_m_idle();
+
+        for (int i = 0; i < 3; i++) begin
+            wr_m(A_CFG, i == 0 ? 'h7fff : i == 1 ? 'h8000 : 'hffff);
+            wr_m(A_TX, CMD_START | CMD_STOP);
+            wait (dut_m.u_core.busy);
+            repeat (400000) begin
+                @(negedge clk);
+                if (!dut_m.u_core.busy) break;
+            end
+            if (dut_m.u_core.busy || !sda_bus || !scl_bus || dut_m.u_core.bus_active)
+                $fatal(1, "STOP not observed before completion, prescale case %d", i);
+        end
+
         if (err_cnt == 0) begin
             $display("TB_I2C PASSED (Fm+/Fast/Std + ReSTART + stretch + glitch + NACK/arb/timeout/SEU passed)");
         end else begin

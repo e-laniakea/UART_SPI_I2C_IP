@@ -64,6 +64,9 @@ module uart_rx #(
 
     assign busy = (state != ST_IDLE);
 
+    reg [1:0] frame_bits;
+    reg frame_parity_en, frame_parity_odd;
+
     function [2:0] calc_bit_limit;
         input [1:0] db;
         begin
@@ -112,6 +115,9 @@ module uart_rx #(
             os_cnt        <= 4'd0;
             bit_cnt       <= 3'd0;
             bit_limit     <= 3'd7;
+            frame_bits <= 2'b11;
+            frame_parity_en <= 1'b0;
+            frame_parity_odd <= 1'b0;
             shift_reg     <= 8'd0;
             maj_samps     <= 3'b111;
             par_fail      <= 1'b0;
@@ -138,6 +144,9 @@ module uart_rx #(
                     zero_acc <= 1'b0;
                     if (en && rxd_d && !rxd_sync) begin
                         bit_limit <= calc_bit_limit(data_bits);
+                        frame_bits <= data_bits;
+                        frame_parity_en <= parity_en;
+                        frame_parity_odd <= parity_odd;
                         maj_samps <= 3'b111;
                         state     <= ST_START;
                     end
@@ -179,7 +188,7 @@ module uart_rx #(
                             shift_reg <= {maj_bit, shift_reg[7:1]};
                             zero_acc  <= zero_acc | maj_bit;
                             if (bit_cnt == bit_limit) begin
-                                if (parity_en)
+                                if (frame_parity_en)
                                     state <= ST_PARITY;
                                 else
                                     state <= ST_STOP;
@@ -204,8 +213,8 @@ module uart_rx #(
                             os_cnt   <= 4'd0;
                             zero_acc <= zero_acc | maj_bit;
                             par_fail <= (maj_bit != calc_expected_parity(
-                                            align_rx_data(shift_reg, data_bits),
-                                            data_bits, parity_odd));
+                                            align_rx_data(shift_reg, frame_bits),
+                                            frame_bits, frame_parity_odd));
                             state <= ST_STOP;
                         end else begin
                             os_cnt <= os_cnt + 4'd1;
@@ -224,9 +233,9 @@ module uart_rx #(
                         if (os_cnt == 4'd15) begin
                             os_cnt <= 4'd0;
                             if (maj_bit == 1'b1) begin
-                                rx_data    <= align_rx_data(shift_reg, data_bits);
+                                rx_data    <= align_rx_data(shift_reg, frame_bits);
                                 rx_valid   <= 1'b1;
-                                parity_err <= parity_en & par_fail;
+                                parity_err <= frame_parity_en & par_fail;
                                 state      <= ST_IDLE;
                             end else if (!zero_acc) begin
                                 // All zeros through start/data/(parity)/stop => line break

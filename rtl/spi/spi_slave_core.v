@@ -62,7 +62,6 @@ module spi_slave_core #(
 
     localparam [1:0] ST_IDLE   = 2'd0;
     localparam [1:0] ST_ACTIVE = 2'd1;
-    localparam [1:0] ST_DONE   = 2'd2;
     // State 2'd3 intentionally unused for SEU detection
 
     // synthesis translate_off
@@ -114,6 +113,7 @@ module spi_slave_core #(
     reg [DATA_WIDTH-1:0] tx_shreg;
     reg [DATA_WIDTH-1:0] rx_shreg;
     reg                  tx_pop;
+    reg                  word_has_data;
     reg                  rx_push;
     reg [DATA_WIDTH-1:0] rx_push_data;
     reg                  tx_underrun_p;
@@ -121,6 +121,7 @@ module spi_slave_core #(
     reg                  fsm_err_p;
 
     wire [DATA_WIDTH-1:0] tx_fifo_dout;
+    wire [DATA_WIDTH-1:0] next_word = tx_empty ? idle_fill : tx_fifo_dout;
     wire                  tx_fifo_ovf;
     wire                  rx_fifo_ovf;
     wire                  rx_fifo_udf;
@@ -183,6 +184,7 @@ module spi_slave_core #(
             tx_shreg      <= {DATA_WIDTH{1'b0}};
             rx_shreg      <= {DATA_WIDTH{1'b0}};
             tx_pop        <= 1'b0;
+            word_has_data <= 1'b0;
             rx_push       <= 1'b0;
             rx_push_data  <= {DATA_WIDTH{1'b0}};
             spi_miso_o    <= 1'b0;
@@ -201,15 +203,9 @@ module spi_slave_core #(
                     bit_cnt <= {BIT_W{1'b0}};
                     if (en && (cs_fall || !cs_n_sync)) begin
                         rx_shreg <= {DATA_WIDTH{1'b0}};
-                        if (!tx_empty) begin
-                            tx_shreg   <= tx_fifo_dout;
-                            tx_pop     <= 1'b1;
-                            spi_miso_o <= (!cpha) ? (lsb_first ? tx_fifo_dout[0] : tx_fifo_dout[DATA_WIDTH-1]) : 1'b0;
-                        end else begin
-                            tx_shreg      <= idle_fill;
-                            tx_underrun_p <= 1'b1;
-                            spi_miso_o    <= (!cpha) ? (lsb_first ? idle_fill[0] : idle_fill[DATA_WIDTH-1]) : 1'b0;
-                        end
+                        word_has_data <= !tx_empty;
+                        tx_shreg      <= next_word;
+                        spi_miso_o    <= !cpha && (lsb_first ? next_word[0] : next_word[DATA_WIDTH-1]);
                         state <= ST_ACTIVE;
                     end
                 end
@@ -221,34 +217,26 @@ module spi_slave_core #(
                         state <= ST_IDLE;
                     end else begin
                         if (sample_edge) begin
+                            // Commit the peeked word only when the master clocks it.
+                            if (bit_cnt == 0) begin
+                                tx_pop        <= word_has_data;
+                                tx_underrun_p <= !word_has_data;
+                            end
                             rx_shreg <= rx_next;
                             if (bit_cnt == (DATA_WIDTH[BIT_W-1:0] - 1'b1)) begin
                                 rx_push      <= 1'b1;
                                 rx_push_data <= rx_next;
                                 bit_cnt      <= {BIT_W{1'b0}};
-                                if (cpha) begin
-                                    state <= ST_DONE;
-                                end else if (!tx_empty) begin
-                                    tx_shreg   <= tx_fifo_dout;
-                                    tx_pop     <= 1'b1;
-                                    spi_miso_o <= lsb_first ? tx_fifo_dout[0] : tx_fifo_dout[DATA_WIDTH-1];
-                                end else begin
-                                    tx_shreg      <= idle_fill;
-                                    tx_underrun_p <= 1'b1;
-                                    spi_miso_o    <= lsb_first ? idle_fill[0] : idle_fill[DATA_WIDTH-1];
-                                end
                             end else begin
                                 bit_cnt <= bit_cnt + 1'b1;
                             end
                         end
 
                         if (shift_edge) begin
-                            if (cpha && (bit_cnt == {BIT_W{1'b0}})) begin
-                                // CPHA=1 bit 0 leading edge: drive MSB/LSB of preloaded tx_shreg
-                                spi_miso_o <= lsb_first ? tx_shreg[0] : tx_shreg[DATA_WIDTH-1];
-                            end else if (!cpha && (bit_cnt == {BIT_W{1'b0}})) begin
-                                // CPHA=0 trailing edge after bit 7 sample wrapped bit_cnt back to 0:
-                                // tx_shreg was already preloaded for next byte; bit 0 is already driven.
+                            if (bit_cnt == 0) begin
+                                word_has_data <= !tx_empty;
+                                tx_shreg      <= next_word;
+                                spi_miso_o    <= lsb_first ? next_word[0] : next_word[DATA_WIDTH-1];
                             end else if (lsb_first) begin
                                 spi_miso_o <= tx_shreg[1];
                                 tx_shreg   <= {1'b0, tx_shreg[DATA_WIDTH-1:1]};
@@ -257,23 +245,6 @@ module spi_slave_core #(
                                 tx_shreg   <= {tx_shreg[DATA_WIDTH-2:0], 1'b0};
                             end
                         end
-                    end
-                end
-
-                ST_DONE: begin
-                    if (!en || cs_n_sync) begin
-                        state <= ST_IDLE;
-                    end else begin
-                        // Immediately preload next word for back-to-back CPHA=1 transfers while CS stays low.
-                        // Wait in ST_ACTIVE without waiting for shift_edge; bit_cnt==0 on leading edge will drive bit 0.
-                        if (!tx_empty) begin
-                            tx_shreg <= tx_fifo_dout;
-                            tx_pop   <= 1'b1;
-                        end else begin
-                            tx_shreg      <= idle_fill;
-                            tx_underrun_p <= 1'b1;
-                        end
-                        state <= ST_ACTIVE;
                     end
                 end
 

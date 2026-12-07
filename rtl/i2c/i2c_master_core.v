@@ -47,7 +47,7 @@ module i2c_master_core #(
     output wire        rx_almost_empty,
     output wire [15:0] tx_count,
     output wire [15:0] rx_count,
-    input  wire [7:0]  err_clr,        // W1C: [0]nack [1]arb_lost [2]bus_timeout [3]tx_ovf [4]rx_ovf [5]rx_udf [7]fsm
+    input  wire [7:0]  err_clr,        // W1C: [0]nack [1]arb_lost [2]bus_timeout [4]tx_ovf [5]rx_ovf [6]rx_udf [7]fsm
     output reg  [7:0]  err_status,
     output reg  [15:0] nack_err_cnt,
     output reg  [15:0] timeout_err_cnt,
@@ -72,7 +72,7 @@ module i2c_master_core #(
     localparam [3:0] ST_STOP_A  = 4'd7;
     localparam [3:0] ST_STOP_B  = 4'd8;
     localparam [3:0] ST_HOLD    = 4'd9;
-    // States 4'd10..4'd15 intentionally unused for SEU detection
+    localparam [3:0] ST_STOP_FREE = 4'd10;
 
     assign scl_o = 1'b0;
     assign sda_o = 1'b0;
@@ -271,7 +271,7 @@ module i2c_master_core #(
                     // Prepare SCL=Z, SDA=Z (for ReSTART, allow bus high setup; for initial START wait free bus)
                     scl_oe_n <= 1'b1;
                     sda_oe_n <= 1'b1;
-                    if (!scl_f || !sda_f) begin
+                    if (!scl_f || !sda_f || (!in_txn && bus_busy_r)) begin
                         // Wait for SCL high (clock stretching or external bus busy) with watchdog
                         clk_cnt <= 16'd0;
                         if (timeout_cycles != 32'd0) begin
@@ -631,10 +631,17 @@ module i2c_master_core #(
                                 wd_cnt <= wd_cnt + 32'd1;
                             end
                         end
-                    end else if (clk_cnt == q_period) begin
+                    end else if (clk_cnt >= q_period) begin
                         sda_oe_n <= 1'b1; // Release SDA while SCL is high => STOP
-                        clk_cnt  <= clk_cnt + 16'd1;
-                    end else if (clk_cnt >= (q_period + q_period)) begin
+                        clk_cnt  <= 16'd0;
+                        state    <= ST_STOP_FREE;
+                    end else begin
+                        clk_cnt <= clk_cnt + 16'd1;
+                    end
+                end
+
+                ST_STOP_FREE: begin
+                    if (clk_cnt >= q_period) begin
                         clk_cnt <= 16'd0;
                         in_txn  <= 1'b0;
                         state   <= ST_IDLE;

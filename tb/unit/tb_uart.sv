@@ -150,6 +150,18 @@ module tb_uart;
         if (val[7:0] !== 8'h5A) begin $display("ERROR: BIT byte1 exp 5A got %02h", val[7:0]); err_cnt++; end
         wr_reg(A_IRQ_EN, 32'd0);
 
+        wr_reg(A_CTRL, 32'd1); // external RX, keep baud divisor unchanged
+        fork
+            uart_bitband_drive(32, 8'hA5, 8, 1, 0, 1);
+            begin
+                repeat (75) @(posedge clk);
+                wr_reg(A_CFG, 32'd1); // next frame: 5 bits, no parity
+            end
+        join
+        wait_rx_count(1, 2000);
+        rd_reg(A_RX, val);
+        if (val[7:0] !== 8'hA5) $fatal(1, "Mid-frame format write corrupted UART RX");
+
         // 3. External loopback across 5/6/7/8-bit, odd parity, 2 stop bits, 16-byte full FIFO burst
         use_ext_rx = 1'b0;
         for (int db = 0; db < 4; db++) begin

@@ -1,5 +1,7 @@
 # UART_SPI_I2C_IP
 
+**Interface details:** SPI slave TX words are consumed on the first sampled bit, not by a speculative preload between words. UART RX captures width/parity at the start edge; change the shared baud divisor only while TX and RX are idle. I²C initial START waits for a peer STOP if a START was observed; an owned repeated START does not. Initialize the bus idle after reset. An I²C master STOP has separate release and completion intervals for every 16-bit prescale. Master error/W1C bits are `0=NACK, 1=arbitration lost, 2=timeout, 4=TX overflow, 5=RX overflow, 6=RX underflow, 7=FSM` (bit 3 reserved).
+
 [English](README.md) | [中文文档](README_CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

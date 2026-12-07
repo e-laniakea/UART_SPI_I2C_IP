@@ -120,6 +120,7 @@ module tb_spi;
                 wr_s(A_CFG,  {13'd0, lsb[0], cpha, cpol, 16'h00FF});
                 wr_s(A_CTRL, 32'h0000_0001);
                 wr_s(A_TX,   {24'd0, s_byte});
+                wr_s(A_TX,   {24'd0, ~s_byte});
                 wr_m(A_CTRL, 32'h0000_0001);
                 wr_m(A_TX,   {24'd0, m_byte});
 
@@ -132,6 +133,15 @@ module tb_spi;
                              cpol, cpha, lsb, rxm[7:0], s_byte, rxs[7:0], m_byte);
                     err_cnt++;
                 end
+                rd_s(A_LVL, val);
+                if (val[31:16] !== 16'd1) $fatal(1, "Slave consumed unsent word, mode=%d", mode);
+                wr_m(A_TX, 32'h3C);
+                wait_m_idle();
+                repeat (10) @(posedge clk);
+                rd_m(A_RX, rxm);
+                if (rxm[7:0] !== ~s_byte) $fatal(1, "Second CS lost TX word, mode=%d", mode);
+                rd_s(A_STATUS, val);
+                if (val[19]) $fatal(1, "Spurious slave TX underrun after last word");
             end
         end
 

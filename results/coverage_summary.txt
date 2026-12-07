@@ -1,6 +1,6 @@
 Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
-Start time: 23:03:46 on Dec 07,2026
-vcover report -byfile -code sbcf build\cov_merged.ucdb 
+Start time: 23:56:42 on Dec 07,2026
+vcover report -byfile -code sbcf build/cov_merged.ucdb
 Coverage Report Summary Data by file
 
 =================================================================================
@@ -68,12 +68,12 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                          290       234        56      80.6
-    Branches                       157       124        33      78.9
-    FEC Condition Terms             18        13         5      72.2
-    FSMs                                                        79.1
-        States                      14        14         0     100.0
-        Transitions                 36        21        15      58.3
+    Stmts                          292       238        54      81.5
+    Branches                       159       127        32      79.8
+    FEC Condition Terms             20        16         4      80.0
+    FSMs                                                        80.2
+        States                      15        15         0     100.0
+        Transitions                 38        23        15      60.5
 
 =================================================================================
 === File: rtl/i2c/i2c_slave_apb_top.v
@@ -152,12 +152,12 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                           73        69         4      94.5
-    Branches                        55        48         7      87.2
-    FEC Condition Terms             15         8         7      53.3
-    FSMs                                                        90.0
-        States                       3         3         0     100.0
-        Transitions                  5         4         1      80.0
+    Stmts                           63        60         3      95.2
+    Branches                        38        36         2      94.7
+    FEC Condition Terms              9         4         5      44.4
+    FSMs                                                       100.0
+        States                       2         2         0     100.0
+        Transitions                  2         2         0     100.0
 
 =================================================================================
 === File: rtl/uart/uart_apb_top.v
@@ -200,7 +200,7 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                           92        88         4      95.6
+    Stmts                           98        94         4      95.9
     Branches                        80        75         5      93.7
     FEC Condition Terms              5         1         4      20.0
     FSMs                                                        90.9
@@ -220,7 +220,7 @@ Coverage Report Summary Data by file
         Transitions                 11         8         3      72.7
 
 
-Total Coverage By File (code coverage only, filtered view): 77.0%
+Total Coverage By File (code coverage only, filtered view): 77.8%
 
-End time: 23:03:46 on Dec 07,2026, Elapsed time: 0:00:00
+End time: 23:56:42 on Dec 07,2026, Elapsed time: 0:00:00
 Errors: 0, Warnings: 0

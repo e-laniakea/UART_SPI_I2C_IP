@@ -1,5 +1,7 @@
 # UART_SPI_I2C_IP
 
+**接口约定：** SPI 从机在首位实际采样时消费 TX 字，字间预装不会提前出队。UART RX 在起始沿锁存位宽与校验格式；共享波特率分频仅在收发均空闲时修改。I²C 已观察到外部 START 时，首次 START 等待对方 STOP，本机持有总线的重复 START 不受此限制；复位后应从空闲总线开始。STOP 的释放和完成分段计时，支持完整 16 位分频范围。主机错误/W1C 位：`0=NACK，1=仲裁丢失，2=超时，4=TX 溢出，5=RX 溢出，6=RX 下溢，7=FSM`，bit 3 保留。
+
 [English](README.md) | [中文文档](README_CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
