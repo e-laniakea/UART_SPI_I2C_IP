@@ -62,7 +62,7 @@ module spi_slave_apb_top #(
     reg                   cfg_cpol;
     reg                   cfg_cpha;
     reg                   cfg_lsb_first;
-    reg  [DATA_WIDTH-1:0] cfg_idle_fill;
+    reg  [15:0]           cfg_idle_fill;
     reg  [7:0]            err_clr_p;
     reg  [7:0]            irq_en_reg;
     reg  [31:0]           timeout_reg;
@@ -78,6 +78,25 @@ module spi_slave_apb_top #(
     wire [7:0]             err_status;
     wire [15:0]            tx_udf_cnt, rx_ovf_cnt;
 
+    wire [DATA_WIDTH-1:0]  idle_fill_ext;
+    wire [31:0]            rx_rd_ext;
+
+    generate
+        if (DATA_WIDTH == 8) begin : G_FILL8
+            assign idle_fill_ext = cfg_idle_fill[7:0];
+        end else if (DATA_WIDTH == 16) begin : G_FILL16
+            assign idle_fill_ext = cfg_idle_fill;
+        end else begin : G_FILL32
+            assign idle_fill_ext = {cfg_idle_fill, cfg_idle_fill};
+        end
+
+        if (DATA_WIDTH == 32) begin : G_RX32
+            assign rx_rd_ext = rx_rd_data;
+        end else begin : G_RXN
+            assign rx_rd_ext = {{(32 - DATA_WIDTH){1'b0}}, rx_rd_data};
+        end
+    endgenerate
+
     spi_slave_core #(
         .DATA_WIDTH  (DATA_WIDTH),
         .FIFO_DEPTH  (FIFO_DEPTH),
@@ -92,7 +111,7 @@ module spi_slave_apb_top #(
         .cpol           (cfg_cpol),
         .cpha           (cfg_cpha),
         .lsb_first      (cfg_lsb_first),
-        .idle_fill      (cfg_idle_fill),
+        .idle_fill      (idle_fill_ext),
         .tx_wr_en       (tx_wr_en),
         .tx_wr_data     (pwdata[DATA_WIDTH-1:0]),
         .rx_rd_en       (rx_rd_en),
@@ -159,7 +178,7 @@ module spi_slave_apb_top #(
             cfg_cpol      <= 1'b0;
             cfg_cpha      <= 1'b0;
             cfg_lsb_first <= 1'b0;
-            cfg_idle_fill <= {DATA_WIDTH{1'b1}};
+            cfg_idle_fill <= 16'hFFFF;
             err_clr_p     <= 8'd0;
             irq_en_reg    <= 8'd0;
             timeout_reg   <= 32'd0;
@@ -181,7 +200,7 @@ module spi_slave_apb_top #(
                         cfg_cpol      <= pwdata[16];
                         cfg_cpha      <= pwdata[17];
                         cfg_lsb_first <= pwdata[18];
-                        cfg_idle_fill <= pwdata[DATA_WIDTH-1:0];
+                        cfg_idle_fill <= pwdata[15:0];
                     end
                     6'h04: err_clr_p   <= pwdata[7:0];
                     6'h05: irq_en_reg  <= pwdata[7:0];
@@ -199,14 +218,14 @@ module spi_slave_apb_top #(
             case (paddr[7:2])
                 6'h00: prdata = IP_ID_VAL;
                 6'h01: prdata = {31'd0, ctrl_en};
-                6'h02: prdata = {13'd0, cfg_lsb_first, cfg_cpha, cfg_cpol, {{(16 - DATA_WIDTH){1'b0}}, cfg_idle_fill}};
+                6'h02: prdata = {13'd0, cfg_lsb_first, cfg_cpha, cfg_cpol, cfg_idle_fill};
                 6'h03: prdata = status_word;
                 6'h04: prdata = 32'd0;
                 6'h05: prdata = {24'd0, irq_en_reg};
                 6'h06: prdata = {16'd0, irq_raw, irq_stat};
                 6'h07: prdata = {tx_count, rx_count};
                 6'h08: prdata = 32'd0;
-                6'h09: prdata = rx_empty ? 32'd0 : {{(32 - DATA_WIDTH){1'b0}}, rx_rd_data};
+                6'h09: prdata = rx_empty ? 32'd0 : rx_rd_ext;
                 6'h0A: prdata = {rx_ovf_cnt, tx_udf_cnt};
                 6'h0B: prdata = timeout_reg;
                 default: pslverr = 1'b1;

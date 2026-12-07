@@ -1,6 +1,6 @@
 Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
-Start time: 00:26:52 on Dec 08,2026
-vcover report -byfile -code sbcf build/cov_merged.ucdb
+Start time: 00:44:21 on Dec 08,2026
+vcover report -byfile -code sbcf build/cov_merged.ucdb 
 Coverage Report Summary Data by file
 
 =================================================================================
@@ -68,8 +68,8 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                          307       263        44      85.6
-    Branches                       168       145        23      86.3
+    Stmts                          313       269        44      85.9
+    Branches                       172       149        23      86.6
     FEC Condition Terms             23        16         7      69.5
     FSMs                                                        83.7
         States                      16        16         0     100.0
@@ -116,7 +116,7 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                           55        50         5      90.9
+    Stmts                           56        51         5      91.0
     Branches                        27        22         5      81.4
     FEC Condition Terms              0         0         0     100.0
     FSMs                                                       100.0
@@ -140,7 +140,7 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                           49        44         5      89.7
+    Stmts                           50        45         5      90.0
     Branches                        27        22         5      81.4
     FEC Condition Terms              0         0         0     100.0
     FSMs                                                       100.0
@@ -222,5 +222,5 @@ Coverage Report Summary Data by file
 
 Total Coverage By File (code coverage only, filtered view): 78.4%
 
-End time: 00:26:52 on Dec 08,2026, Elapsed time: 0:00:00
+End time: 00:44:21 on Dec 08,2026, Elapsed time: 0:00:00
 Errors: 0, Warnings: 0

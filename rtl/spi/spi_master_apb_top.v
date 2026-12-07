@@ -75,6 +75,15 @@ module spi_master_apb_top #(
     wire                   tx_wr_en = apb_wr && (paddr[7:2] == 6'h08);
     wire                   rx_rd_en = apb_rd && (paddr[7:2] == 6'h09);
     wire [DATA_WIDTH-1:0]  rx_rd_data;
+    wire [31:0]            rx_rd_ext;
+
+    generate
+        if (DATA_WIDTH == 32) begin : G_RX32
+            assign rx_rd_ext = rx_rd_data;
+        end else begin : G_RXN
+            assign rx_rd_ext = {{(32 - DATA_WIDTH){1'b0}}, rx_rd_data};
+        end
+    endgenerate
 
     wire                   busy;
     wire                   tx_full, tx_empty, tx_almost_full, tx_almost_empty;
@@ -219,7 +228,7 @@ module spi_master_apb_top #(
                 6'h06: prdata = {16'd0, irq_raw, irq_stat};
                 6'h07: prdata = {tx_count, rx_count};
                 6'h08: prdata = 32'd0;
-                6'h09: prdata = rx_empty ? 32'd0 : {{(32 - DATA_WIDTH){1'b0}}, rx_rd_data};
+                6'h09: prdata = rx_empty ? 32'd0 : rx_rd_ext;
                 6'h0A: prdata = {16'd0, rx_ovf_cnt};
                 6'h0B: prdata = timeout_reg;
                 default: pslverr = 1'b1;

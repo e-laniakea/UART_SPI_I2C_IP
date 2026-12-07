@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![HDL: Verilog-2001](https://img.shields.io/badge/HDL-Verilog--2001-0E7490.svg)](#directory-structure)
 [![UVM 1.2](https://img.shields.io/badge/Verification-UVM%201.2%20%2B%20SEU%20Pass-16A34A.svg)](#verification--coverage)
-[![Artix-7](https://img.shields.io/badge/Vivado-Artix--7%20179--267%20MHz-EA580C.svg)](#artix-7-ooc-synthesis)
+[![Artix-7](https://img.shields.io/badge/Vivado-Artix--7%20162--269%20MHz-EA580C.svg)](#artix-7-ooc-synthesis)
 
 DO-254-oriented, vendor-neutral **UART, SPI Master/Slave, and I2C Master/Slave** IP library in pure Verilog-2001, unified behind an AMBA APB3 bus and accompanied by fault-injection unit tests, UVM 1.2 subsystem verification, structural code coverage, and Artix-7 synthesis metrics.
 
@@ -17,12 +17,12 @@ DO-254-oriented, vendor-neutral **UART, SPI Master/Slave, and I2C Master/Slave**
 
 | Core | Interface | Key Capabilities | Artix-7 LUTs / FFs | Est. Fmax | Stmt / Branch / FSM State Cov |
 |---|---|---|---:|---:|---:|
-| **`uart_apb_top`** | APB3 + TX/RX | 16x 3-sample majority RX, 5–8b, parity/stop, BIT loopback, error counters, timeout | 409 / 278 | 237.08 MHz | 94.9% / 93.6% / 100.0% |
-| **`spi_master_apb_top`** | APB3 + SPI M | 4 `(CPOL,CPHA)` modes, 8/16/32b, MSB/LSB, 1–8 CS, `cs_hold` burst, BIT loopback | 265 / 201 | 204.62 MHz | 95.0% / 89.2% / 100.0% |
-| **`spi_slave_apb_top`** | APB3 + SPI S | 100% `clk`-sync (`ASYNC_REG`), 4 modes, tri-state MISO, TX underrun & CS abort detect | 261 / 173 | 266.74 MHz | 92.9% / 89.2% / 100.0% |
-| **`i2c_master_apb_top`** | APB3 + Open-Drain | Std/Fast/Fm+, command FIFO, ReSTART, stretch wait, `arb_lost`, `bus_timeout` | 447 / 262 | 179.08 MHz | 86.6% / 86.7% / 100.0% |
-| **`i2c_slave_apb_top`** | APB3 + Open-Drain | 7-bit addr, 3-cycle deglitch, START/ReSTART/STOP, SCL clock stretching, timeout | 335 / 204 | 205.38 MHz | 84.7% / 85.4% / 100.0% |
-| **`serial_subsys_apb_top`** | APB3 (12b addr) | Decodes all 5 cores (`0x000..0x4FF`) + `pslverr` + `irq_vec[4:0]` | 1747 / 1118 | 179.08 MHz | 90.8% / 89.5% / 100.0% (overall) |
+| **`uart_apb_top`** | APB3 + TX/RX | 16x 3-sample majority RX, 5–8b, parity/stop, BIT loopback, error counters, timeout | 391 / 280 | 215.84 MHz | 94.9% / 93.6% / 100.0% |
+| **`spi_master_apb_top`** | APB3 + SPI M | 4 `(CPOL,CPHA)` modes, 8/16/32b, MSB/LSB, 1–8 CS, `cs_hold` burst, BIT loopback | 265 / 201 | 204.62 MHz | 95.1% / 89.2% / 100.0% |
+| **`spi_slave_apb_top`** | APB3 + SPI S | 100% `clk`-sync (`ASYNC_REG`), 4 modes, tri-state MISO, TX underrun & CS abort detect | 245 / 179 | 269.18 MHz | 92.9% / 89.2% / 100.0% |
+| **`i2c_master_apb_top`** | APB3 + Open-Drain | Std/Fast/Fm+, command FIFO, ReSTART, stretch wait, `arb_lost`, `bus_timeout` | 443 / 264 | 162.18 MHz | 85.2% / 86.9% / 100.0% |
+| **`i2c_slave_apb_top`** | APB3 + Open-Drain | 7-bit addr, 3-cycle deglitch, START/ReSTART/STOP, SCL clock stretching, timeout | 338 / 205 | 205.38 MHz | 84.7% / 85.4% / 100.0% |
+| **`serial_subsys_apb_top`** | APB3 (12b addr) | Decodes all 5 cores (`0x000..0x4FF`) + `pslverr` + `irq_vec[4:0]` | 1724 / 1129 | 162.18 MHz | 90.8% / 89.5% / 100.0% (overall) |
 
 All 6 tops synthesize with `0` Block RAMs and `0` inferred latches on Artix-7 (`xc7a35tcpg236-1`).
 
@@ -85,7 +85,7 @@ Executed in ModelSim SE-64 10.5 (`.\scripts\run_sim.ps1`):
 - **`tb_spi` (PASS)**: Back-to-back Master↔Slave across all 4 `(CPOL, CPHA)` modes, MSB/LSB, multi-CS, `cs_hold` bursts (`CPHA=0/1`), BIT loopback, slave underrun, premature `cs_n` abort, SEU Master `3'd7` & Slave `2'd3` state recovery.
 - **`tb_i2c` (PASS)**: Open-drain pull-up bus at Std/Fast/Fm+, multi-byte write/read, Repeated-START register read, slave SCL stretching, 1-cycle glitch rejection, NACK handling, multi-master `arb_lost`, stuck-SCL `bus_timeout` recovery, SEU Master `4'd15` & Slave `3'd7` state recovery.
 - **`serial_uvm_tb` (PASS)**: UVM 1.2 APB agent + scoreboard verified `24` concurrent multi-peripheral payload/ID/error transactions with `100.00%` APB functional coverage.
-- **Merged `vcover` Code Coverage ([results/coverage_summary.txt](results/coverage_summary.txt))**: **90.8%** Statements (`1021/1125`), **89.5%** Branches (`573/640`), **100.0%** FSM States (`42/42`), **71.7%** FSM Transitions (`66/92`).
+- **Merged `vcover` Code Coverage ([results/coverage_summary.txt](results/coverage_summary.txt))**: **90.8%** Statements (`1029/1133`), **89.5%** Branches (`577/644`), **100.0%** FSM States (`42/42`), **71.7%** FSM Transitions (`66/92`).
 
 ## Artix-7 OOC Synthesis
 

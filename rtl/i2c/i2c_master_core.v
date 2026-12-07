@@ -304,6 +304,7 @@ module i2c_master_core #(
                         wd_cnt <= 32'd0;
                         if (clk_cnt >= q_period) begin
                             clk_cnt  <= 16'd0;
+                            qphase   <= 2'd0;
                             sda_oe_n <= 1'b0; // Pull SDA low while SCL is high => START
                             in_txn   <= 1'b1;
                             state    <= ST_START_B;
@@ -314,30 +315,41 @@ module i2c_master_core #(
                 end
 
                 ST_START_B: begin
-                    // Hold START setup (tHD;STA), then drop SCL low to start bit transfers
-                    scl_oe_n <= 1'b1;
-                    sda_oe_n <= 1'b0;
-                    if (!in_txn && !scl_f) begin
-                        state <= ST_START_A;
-                    end else if (clk_cnt >= q_period) begin
-                        clk_cnt <= 16'd0;
-                        qphase  <= 2'd0;
-                        bit_cnt <= 3'd0;
-                        scl_oe_n <= 1'b0;
-                        if (cmd_write) begin
-                            sda_oe_n <= tx_shift[7];
-                            state    <= ST_TX_BIT;
-                        end else if (cmd_read) begin
-                            sda_oe_n <= 1'b1;
-                            state    <= ST_RX_BIT;
-                        end else if (cmd_stop) begin
-                            sda_oe_n <= 1'b0;
-                            state    <= ST_STOP_A;
+                    // Hold START setup (tHD;STA), then drop SCL low for tHD;DAT before releasing SDA
+                    if (qphase == 2'd0) begin
+                        scl_oe_n <= 1'b1;
+                        sda_oe_n <= 1'b0;
+                        if (!in_txn && !scl_f) begin
+                            state <= ST_START_A;
+                        end else if (clk_cnt >= q_period) begin
+                            clk_cnt  <= 16'd0;
+                            scl_oe_n <= 1'b0;
+                            qphase   <= 2'd1;
                         end else begin
-                            state    <= ST_HOLD;
+                            clk_cnt <= clk_cnt + 16'd1;
                         end
                     end else begin
-                        clk_cnt <= clk_cnt + 16'd1;
+                        scl_oe_n <= 1'b0;
+                        sda_oe_n <= 1'b0;
+                        if (clk_cnt >= q_period) begin
+                            clk_cnt <= 16'd0;
+                            qphase  <= 2'd0;
+                            bit_cnt <= 3'd0;
+                            if (cmd_write) begin
+                                sda_oe_n <= tx_shift[7];
+                                state    <= ST_TX_BIT;
+                            end else if (cmd_read) begin
+                                sda_oe_n <= 1'b1;
+                                state    <= ST_RX_BIT;
+                            end else if (cmd_stop) begin
+                                sda_oe_n <= 1'b0;
+                                state    <= ST_STOP_A;
+                            end else begin
+                                state    <= ST_HOLD;
+                            end
+                        end else begin
+                            clk_cnt <= clk_cnt + 16'd1;
+                        end
                     end
                 end
 

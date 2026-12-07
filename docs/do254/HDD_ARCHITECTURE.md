@@ -60,7 +60,7 @@ Base offsets (`paddr[7:0]`) are identical across all five peripheral tops (`0x00
 ### Core-Specific `CFG` (`0x08`) & `TX_DATA` (`0x20`) Bitfields
 - **UART `CFG`**: `[15:0]=baud_div` (`baud = f_clk / (16*(baud_div+1))`), `[17:16]=data_bits` (`00=5..11=8`), `[18]=parity_en`, `[19]=parity_odd`, `[20]=stop_bits` (`0=1, 1=2`).
 - **SPI Master `CFG`**: `[15:0]=sclk_div`, `[16]=cpol`, `[17]=cpha`, `[18]=lsb_first`, `[21:19]=cs_sel[2:0]`.
-- **SPI Slave `CFG`**: `[DATA_WIDTH-1:0]=idle_fill`, `[16]=cpol`, `[17]=cpha`, `[18]=lsb_first`.
+- **SPI Slave `CFG`**: `[15:0]=idle_fill` (low 8 bits for 8-bit, full 16 bits for 16-bit, replicated `{idle_fill, idle_fill}` for 32-bit), `[16]=cpol`, `[17]=cpha`, `[18]=lsb_first`.
 - **I2C Master `CFG`**: `[15:0]=prescale` (quarter-SCL clocks, clamped `>= 8`).
 - **I2C Master `TX_DATA`**: `[7:0]=data`, `[8]=START/ReSTART`, `[9]=READ`, `[10]=WRITE`, `[11]=STOP`, `[12]=NACK_ON_READ`.
 - **I2C Slave `CFG`**: `[6:0]=own_addr`.

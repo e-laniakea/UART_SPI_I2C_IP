@@ -39,13 +39,13 @@ Merged across `tb_uart`, `tb_spi`, `tb_i2c`, and `serial_uvm_tb` (`vcover report
 | `rtl/uart/uart_core.v` | 85.0% (17/20) | 84.6% (11/13) | 20.0% (2/10) | — | — | — |
 | `rtl/uart/uart_apb_top.v` | 94.3% (50/53) | 88.9% (24/27) | — | — | — | — |
 | `rtl/spi/spi_master_core.v` | 97.2% (103/106) | 92.9% (52/56) | 42.9% (3/7) | 5/5 | 100.0% | 66.7% (6/9) |
-| `rtl/spi/spi_master_apb_top.v` | 90.9% (50/55) | 81.5% (22/27) | — | — | — | — |
+| `rtl/spi/spi_master_apb_top.v` | 91.0% (51/56) | 81.4% (22/27) | — | — | — | — |
 | `rtl/spi/spi_slave_core.v` | 95.2% (60/63) | 94.7% (36/38) | 44.4% (4/9) | 2/2 | 100.0% | 100.0% (2/2) |
-| `rtl/spi/spi_slave_apb_top.v` | 89.8% (44/49) | 81.5% (22/27) | — | — | — | — |
-| `rtl/i2c/i2c_master_core.v` | 85.7% (263/307) | 86.3% (145/168) | 69.6% (16/23) | 16/16 | 100.0% | 67.5% (27/40) |
-| `rtl/i2c/i2c_master_apb_top.v` | 93.3% (42/45) | 88.9% (24/27) | — | — | — | — |
-| `rtl/i2c/i2c_slave_core.v` | 83.3% (115/138) | 87.0% (60/69) | 0.0% (0/4) | 7/7 | 100.0% | 73.7% (14/19) |
-| `rtl/i2c/i2c_slave_apb_top.v` | 88.9% (40/45) | 81.5% (22/27) | — | — | — | — |
-| **Total (18 files, by file)** | 90.8% (1021/1125) | 89.5% (573/640) | 47.5% (29/61) | 42/42 | 100.0% | 71.7% (66/92) |
+| `rtl/spi/spi_slave_apb_top.v` | 90.0% (45/50) | 81.4% (22/27) | — | — | — | — |
+| `rtl/i2c/i2c_master_core.v` | 85.9% (269/313) | 86.6% (149/172) | 69.5% (16/23) | 16/16 | 100.0% | 67.5% (27/40) |
+| `rtl/i2c/i2c_master_apb_top.v` | 93.3% (42/45) | 88.8% (24/27) | — | — | — | — |
+| `rtl/i2c/i2c_slave_core.v` | 83.3% (115/138) | 86.9% (60/69) | 0.0% (0/4) | 7/7 | 100.0% | 73.6% (14/19) |
+| `rtl/i2c/i2c_slave_apb_top.v` | 88.8% (40/45) | 81.4% (22/27) | — | — | — | — |
+| **Total (18 files, by file)** | **90.8% (1029/1133)** | **89.5% (577/644)** | **47.5% (29/61)** | **42/42** | **100.0%** | **71.7% (66/92)** |
 
 *Note: Remaining unhit statement/transition bins belong to defensive `(!en)` mid-transfer abort branches and unexercised watchdog-stretch edge cases in `i2c_slave_core` / `uart_core`.*

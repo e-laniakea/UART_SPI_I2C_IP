@@ -100,6 +100,19 @@ module tb_i2c;
         err_cnt++;
     endtask
 
+    reg prev_m_scl_oe_n, prev_m_sda_oe_n;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            prev_m_scl_oe_n <= 1'b1;
+            prev_m_sda_oe_n <= 1'b1;
+        end else begin
+            if (prev_m_scl_oe_n && !m_scl_oe_n && (m_sda_oe_n !== prev_m_sda_oe_n))
+                $fatal(1, "Master changed SDA on the same edge as pulling SCL low");
+            prev_m_scl_oe_n <= m_scl_oe_n;
+            prev_m_sda_oe_n <= m_sda_oe_n;
+        end
+    end
+
     initial begin
         logic [31:0] val;
         rst_n = 1'b0;
@@ -327,7 +340,7 @@ module tb_i2c;
             wr_m(A_CFG, i == 0 ? 'h7fff : i == 1 ? 'h8000 : 'hffff);
             wr_m(A_TX, CMD_START | CMD_STOP);
             wait (dut_m.u_core.busy);
-            repeat (400000) begin
+            repeat (500000) begin
                 @(negedge clk);
                 if (!dut_m.u_core.busy) break;
             end

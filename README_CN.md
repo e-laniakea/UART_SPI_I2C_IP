@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![HDL: Verilog-2001](https://img.shields.io/badge/HDL-Verilog--2001-0E7490.svg)](#目录结构)
 [![UVM 1.2](https://img.shields.io/badge/Verification-UVM%201.2%20%2B%20SEU%20Pass-16A34A.svg)](#仿真验证与代码覆盖率)
-[![Artix-7](https://img.shields.io/badge/Vivado-Artix--7%20179--267%20MHz-EA580C.svg)](#artix-7-ooc-综合结果)
+[![Artix-7](https://img.shields.io/badge/Vivado-Artix--7%20162--269%20MHz-EA580C.svg)](#artix-7-ooc-综合结果)
 
 面向 DO-254 高可靠开发理念的纯 Verilog-2001 **UART、SPI Master/Slave、I2C Master/Slave** 外设 IP 库。统一挂载在 AMBA APB3 总线上，配套故障注入单元测试、UVM 1.2 子系统验证、ModelSim 结构覆盖率与 Artix-7 综合实测。
 
@@ -17,12 +17,12 @@
 
 | IP 核 | 接口 | 核心特性 | Artix-7 LUTs / FFs | 估算 Fmax | 语句 / 分支 / 状态机状态覆盖率 |
 |---|---|---|---:|---:|---:|
-| **`uart_apb_top`** | APB3 + TX/RX | 16 倍过采样 3 样本表决、5–8 位、校验/停止位、BIT 环回、错误计数、超时 | 409 / 278 | 237.08 MHz | 94.9% / 93.6% / 100.0% |
-| **`spi_master_apb_top`** | APB3 + SPI 主机 | 4 种 `(CPOL,CPHA)` 模式、8/16/32 位、MSB/LSB、1–8 片选、`cs_hold` 突发、BIT | 265 / 201 | 204.62 MHz | 95.0% / 89.2% / 100.0% |
-| **`spi_slave_apb_top`** | APB3 + SPI 从机 | 100% `clk` 同步（`ASYNC_REG`）、4 模式、三态 MISO、TX 下溢与 CS 中止检测 | 261 / 173 | 266.74 MHz | 92.9% / 89.2% / 100.0% |
-| **`i2c_master_apb_top`** | APB3 + 开漏 | Std/Fast/Fm+、命令 FIFO、ReSTART 读、从机拉伸等待、`arb_lost`、`bus_timeout` | 447 / 262 | 179.08 MHz | 86.6% / 86.7% / 100.0% |
-| **`i2c_slave_apb_top`** | APB3 + 开漏 | 7 位可配地址、3 拍去毛刺、START/ReSTART/STOP、SCL 时钟拉伸、超时恢复 | 335 / 204 | 205.38 MHz | 84.7% / 85.4% / 100.0% |
-| **`serial_subsys_apb_top`** | APB3 (12b 地址) | 集成全部 5 核（`0x000..0x4FF`）+ 错址 `pslverr` + `irq_vec[4:0]` | 1747 / 1118 | 179.08 MHz | 90.8% / 89.5% / 100.0%（整库） |
+| **`uart_apb_top`** | APB3 + TX/RX | 16 倍过采样 3 样本表决、5–8 位、校验/停止位、BIT 环回、错误计数、超时 | 391 / 280 | 215.84 MHz | 94.9% / 93.6% / 100.0% |
+| **`spi_master_apb_top`** | APB3 + SPI 主机 | 4 种 `(CPOL,CPHA)` 模式、8/16/32 位、MSB/LSB、1–8 片选、`cs_hold` 突发、BIT | 265 / 201 | 204.62 MHz | 95.1% / 89.2% / 100.0% |
+| **`spi_slave_apb_top`** | APB3 + SPI 从机 | 100% `clk` 同步（`ASYNC_REG`）、4 模式、三态 MISO、TX 下溢与 CS 中止检测 | 245 / 179 | 269.18 MHz | 92.9% / 89.2% / 100.0% |
+| **`i2c_master_apb_top`** | APB3 + 开漏 | Std/Fast/Fm+、命令 FIFO、ReSTART 读、从机拉伸等待、`arb_lost`、`bus_timeout` | 443 / 264 | 162.18 MHz | 85.2% / 86.9% / 100.0% |
+| **`i2c_slave_apb_top`** | APB3 + 开漏 | 7 位可配地址、3 拍去毛刺、START/ReSTART/STOP、SCL 时钟拉伸、超时恢复 | 338 / 205 | 205.38 MHz | 84.7% / 85.4% / 100.0% |
+| **`serial_subsys_apb_top`** | APB3 (12b 地址) | 集成全部 5 核（`0x000..0x4FF`）+ 错址 `pslverr` + `irq_vec[4:0]` | 1724 / 1129 | 162.18 MHz | 90.8% / 89.5% / 100.0%（整库） |
 
 全部 6 个综合顶层在 Artix-7（`xc7a35tcpg236-1`）上均实现 **0 BRAM、0 Latch**。
 
@@ -85,7 +85,7 @@ UART_SPI_I2C_IP/
 - **`tb_spi`（PASS）**：Master↔Slave 覆盖 4 种 `(CPOL, CPHA)`、MSB/LSB、多片选、`cs_hold` 突发（`CPHA=0/1`）、BIT 环回、从机下溢、片选提前拉高中止，以及主从 FSM 非法状态 SEU 恢复。
 - **`tb_i2c`（PASS）**：真实开漏线与上拉总线，覆盖 Std/Fast/Fm+、多字节读写、Repeated-START 读寄存器、从机 SCL 时钟拉伸、1 拍毛刺抑制、NACK 处理、多主机仲裁丢失 `arb_lost`、SCL 卡死超时 `bus_timeout` 恢复，以及主从 SEU 恢复。
 - **`serial_uvm_tb`（PASS）**：UVM 1.2 APB Agent + 计分板并发校验 24 笔多外设传输，APB 槽位与读写功能覆盖率 **100.00%**。
-- **`vcover` 合并代码覆盖率（[results/coverage_summary.txt](results/coverage_summary.txt)）**：语句 **90.8%**（`1021/1125`）、分支 **89.5%**（`573/640`）、FSM 状态 **100.0%**（`42/42`）、FSM 跳转 **71.7%**（`66/92`）。
+- **`vcover` 合并代码覆盖率（[results/coverage_summary.txt](results/coverage_summary.txt)）**：语句 **90.8%**（`1029/1133`）、分支 **89.5%**（`577/644`）、FSM 状态 **100.0%**（`42/42`）、FSM 跳转 **71.7%**（`66/92`）。
 
 ## Artix-7 OOC 综合结果
 
