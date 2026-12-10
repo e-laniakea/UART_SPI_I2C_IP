@@ -97,6 +97,30 @@ module tb_uart;
         repeat (bit_clks) @(posedge clk);
     endtask
 
+    task automatic uart_burst_drive_8n1(
+        input int         bit_clks,
+        input logic [7:0] b0,
+        input logic [7:0] b1,
+        input logic [7:0] b2,
+        input logic [7:0] b3
+    );
+        logic [7:0] vec [0:3];
+        vec[0] = b0; vec[1] = b1; vec[2] = b2; vec[3] = b3;
+        use_ext_rx   = 1'b1;
+        ext_rx_drive = 1'b1;
+        repeat (4) @(posedge clk);
+        for (int idx = 0; idx < 4; idx++) begin
+            ext_rx_drive = 1'b0; // Start bit
+            repeat (bit_clks) @(posedge clk);
+            for (int b = 0; b < 8; b++) begin
+                ext_rx_drive = vec[idx][b];
+                repeat (bit_clks) @(posedge clk);
+            end
+            ext_rx_drive = 1'b1; // Exact stop bit, zero extra gap
+            repeat (bit_clks) @(posedge clk);
+        end
+    endtask
+
     task automatic wait_rx_count(input int expected, input int max_cycles);
         logic [31:0] lvl;
         int cyc = 0;
@@ -271,6 +295,74 @@ module tb_uart;
             $display("ERROR: Post-SEU UART recovery transfer mismatch got=0x%02h", val[7:0]);
             err_cnt++;
         end
+
+        // 8. Back-to-back UART RX burst under +/-2.08% baud mismatch + exact TX period check
+        wr_reg(A_CTRL, 32'h0000_0006); // flush FIFOs, disable
+        wr_reg(A_ERR_CLR, 32'h0000_00FF);
+        wr_reg(A_CFG, {11'd0, 1'b0, 1'b0, 1'b0, 2'b11, 16'd26}); // 8N1, 432 clks/bit nominal
+        wr_reg(A_CTRL, 32'h0000_0001); // en=1, external RX
+        uart_burst_drive_8n1(423, 8'h55, 8'hA3, 8'h3C, 8'hF0); // +2.08% faster peer
+        wait_rx_count(4, 10000);
+        begin
+            logic [7:0] exp_fast [0:3];
+            exp_fast[0] = 8'h55; exp_fast[1] = 8'hA3; exp_fast[2] = 8'h3C; exp_fast[3] = 8'hF0;
+            for (int i = 0; i < 4; i++) begin
+                rd_reg(A_RX, val);
+                if (val[7:0] !== exp_fast[i]) begin
+                    $display("ERROR: Fast-peer RX[%0d] mismatch exp=0x%02h got=0x%02h", i, exp_fast[i], val[7:0]);
+                    err_cnt++;
+                end
+            end
+        end
+        rd_reg(A_STATUS, val);
+        if (val[23:16] !== 8'd0) begin
+            $display("ERROR: Unexpected UART error during fast-peer burst status=0x%08h", val);
+            err_cnt++;
+        end
+
+        uart_burst_drive_8n1(441, 8'hC9, 8'h1E, 8'h78, 8'hA6); // -2.08% slower peer
+        wait_rx_count(4, 10000);
+        begin
+            logic [7:0] exp_slow [0:3];
+            exp_slow[0] = 8'hC9; exp_slow[1] = 8'h1E; exp_slow[2] = 8'h78; exp_slow[3] = 8'hA6;
+            for (int i = 0; i < 4; i++) begin
+                rd_reg(A_RX, val);
+                if (val[7:0] !== exp_slow[i]) begin
+                    $display("ERROR: Slow-peer RX[%0d] mismatch exp=0x%02h got=0x%02h", i, exp_slow[i], val[7:0]);
+                    err_cnt++;
+                end
+            end
+        end
+        rd_reg(A_STATUS, val);
+        if (val[23:16] !== 8'd0) begin
+            $display("ERROR: Unexpected UART error during slow-peer burst status=0x%08h", val);
+            err_cnt++;
+        end
+
+        // Exact back-to-back TX frame period: baud_div=2 -> 48 clks/bit -> 480 clks per 10-bit frame
+        use_ext_rx = 1'b0;
+        wr_reg(A_CTRL, 32'h0000_0006); // en=0, flush FIFOs
+        wr_reg(A_CFG,  {11'd0, 1'b0, 1'b0, 1'b0, 2'b11, 16'd2});
+        wr_reg(A_TX,   32'h0000_00FF); // start(0) + 8 ones + stop(1) -> only start falls
+        wr_reg(A_TX,   32'h0000_00FF);
+        fork
+            begin
+                int t0, t1;
+                @(negedge txd);
+                t0 = $time / 20;
+                repeat (300) @(posedge clk);
+                @(negedge txd);
+                t1 = $time / 20;
+                if ((t1 - t0) != 480) begin
+                    $display("ERROR: Back-to-back TX period exp=480 clks got=%0d clks", t1 - t0);
+                    err_cnt++;
+                end
+            end
+            wr_reg(A_CTRL, 32'h0000_0009); // en=1, loopback=1
+        join
+        wait_rx_count(2, 5000);
+        rd_reg(A_RX, val); if (val[7:0] !== 8'hFF) err_cnt++;
+        rd_reg(A_RX, val); if (val[7:0] !== 8'hFF) err_cnt++;
 
         if (err_cnt == 0) begin
             $display("TB_UART PASSED (all functional + fault-injection + SEU tests passed)");

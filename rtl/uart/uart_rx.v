@@ -61,6 +61,9 @@ module uart_rx #(
     wire maj_bit = (maj_samps[0] & maj_samps[1]) |
                    (maj_samps[1] & maj_samps[2]) |
                    (maj_samps[0] & maj_samps[2]);
+    wire stop_maj = (maj_samps[0] & maj_samps[1]) |
+                    (maj_samps[1] & rxd_sync)     |
+                    (maj_samps[0] & rxd_sync);
 
     assign busy = (state != ST_IDLE);
 
@@ -228,11 +231,10 @@ module uart_rx #(
                     end else if (tick_16x) begin
                         if (os_cnt == 4'd7) maj_samps[0] <= rxd_sync;
                         if (os_cnt == 4'd8) maj_samps[1] <= rxd_sync;
-                        if (os_cnt == 4'd9) maj_samps[2] <= rxd_sync;
-
-                        if (os_cnt == 4'd15) begin
-                            os_cnt <= 4'd0;
-                            if (maj_bit == 1'b1) begin
+                        if (os_cnt == 4'd9) begin
+                            maj_samps[2] <= rxd_sync;
+                            os_cnt       <= 4'd0;
+                            if (stop_maj == 1'b1) begin
                                 rx_data    <= align_rx_data(shift_reg, frame_bits);
                                 rx_valid   <= 1'b1;
                                 parity_err <= frame_parity_en & par_fail;
@@ -244,7 +246,7 @@ module uart_rx #(
                                 state     <= ST_BREAK_WAIT;
                             end else begin
                                 frame_err <= 1'b1;
-                                state     <= ST_IDLE;
+                                state     <= ST_BREAK_WAIT;
                             end
                         end else begin
                             os_cnt <= os_cnt + 4'd1;

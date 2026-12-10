@@ -23,7 +23,7 @@ module spi_master_core #(
     input  wire                  rx_fifo_flush,
     input  wire                  loopback_en,
     input  wire                  err_cnt_clr,
-    input  wire [15:0]           sclk_div,      // Half-period = sclk_div + 1 clocks
+    input  wire [15:0]           sclk_div,      // Half-period = (sclk_div + 1) clk cycles; initial CS setup >= 6 clk cycles
     input  wire                  cpol,
     input  wire                  cpha,
     input  wire                  lsb_first,
@@ -81,6 +81,7 @@ module spi_master_core #(
     reg [2:0]            state;
     reg [15:0]           div_cnt;
     reg [15:0]           eff_div;
+    reg [15:0]           setup_div;
     reg [BIT_W-1:0]      bit_cnt;
     reg [DATA_WIDTH-1:0] tx_shreg;
     reg [DATA_WIDTH-1:0] rx_shreg;
@@ -182,6 +183,7 @@ module spi_master_core #(
             state         <= ST_IDLE;
             div_cnt       <= 16'd0;
             eff_div       <= 16'd3;
+            setup_div     <= 16'd5;
             bit_cnt       <= {BIT_W{1'b0}};
             tx_shreg      <= {DATA_WIDTH{1'b0}};
             rx_shreg      <= {DATA_WIDTH{1'b0}};
@@ -213,9 +215,10 @@ module spi_master_core #(
                         cfg_cpha   <= cpha;
                         cfg_lsb    <= lsb_first;
                         cfg_cs_sel <= cs_sel;
-                        // Preserve clock half-period settle before CPHA=1 first leading edge: if sclk_div < 5, boost min to 5
-                        // so 2-FF synchronizer + slave ST_IDLE->ST_ACTIVE transition complete before first SCLK edge.
-                        eff_div    <= (sclk_div < 16'd5) ? 16'd5 : sclk_div;
+                        // Keep initial CS setup >= 6 clk cycles for external slave 2-FF sync + IDLE->ACTIVE,
+                        // while allowing full sclk_div range during ST_SHIFT.
+                        eff_div    <= sclk_div;
+                        setup_div  <= (sclk_div < 16'd5) ? 16'd5 : sclk_div;
                         tx_shreg   <= tx_fifo_dout;
                         rx_shreg   <= {DATA_WIDTH{1'b0}};
                         bit_cnt    <= {BIT_W{1'b0}};
@@ -228,7 +231,7 @@ module spi_master_core #(
                 end
 
                 ST_CS_SETUP: begin
-                    if (div_cnt >= eff_div) begin
+                    if (div_cnt >= setup_div) begin
                         div_cnt <= 16'd0;
                         phase   <= 1'b0;
                         if (cfg_cpha) begin
@@ -291,8 +294,9 @@ module spi_master_core #(
                     spi_sclk <= cfg_cpol;
                     if (en && cs_hold && !tx_empty) begin
                         if (div_cnt >= eff_div) begin
-                            div_cnt  <= 16'd0;
-                            tx_shreg <= tx_fifo_dout;
+                            div_cnt   <= 16'd0;
+                            setup_div <= eff_div;
+                            tx_shreg  <= tx_fifo_dout;
                             rx_shreg <= {DATA_WIDTH{1'b0}};
                             bit_cnt  <= {BIT_W{1'b0}};
                             phase    <= 1'b0;

@@ -105,6 +105,30 @@ module tb_spi;
         rd_m(A_RX, val);
         if (val[7:0] !== 8'hA7) begin $display("ERROR: SPIM BIT got=0x%02h exp=A7", val[7:0]); err_cnt++; end
 
+        // 2b. Fast sclk_div=1 (f_clk/4) loopback timing & data check (unclamped shift divider)
+        wr_m(A_CFG,  {10'd0, 3'd0, 1'b0, 1'b0, 1'b0, 16'd1});
+        begin
+            int fast_cyc;
+            fast_cyc = 0;
+            fork
+                wr_m(A_TX, 32'h0000_00C6);
+                begin
+                    wait (dut_m.u_core.busy);
+                    while (dut_m.u_core.busy && fast_cyc < 200) begin
+                        @(posedge clk);
+                        fast_cyc++;
+                    end
+                end
+            join
+            wait_m_idle();
+            if (fast_cyc >= 60) begin
+                $display("ERROR: Fast sclk_div=1 appeared clamped (took %0d clks)", fast_cyc);
+                err_cnt++;
+            end
+        end
+        rd_m(A_RX, val);
+        if (val[7:0] !== 8'hC6) begin $display("ERROR: SPIM fast BIT got=0x%02h exp=C6", val[7:0]); err_cnt++; end
+
         // 3. Full-duplex Master <-> Slave across all 4 (CPOL, CPHA) modes and LSB/MSB-first
         for (int lsb = 0; lsb <= 1; lsb++) begin
             for (int mode = 0; mode < 4; mode++) begin

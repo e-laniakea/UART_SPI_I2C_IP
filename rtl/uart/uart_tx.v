@@ -162,10 +162,20 @@ module uart_tx (
                     if (tick_16x) begin
                         if (os_cnt == 4'd15) begin
                             os_cnt <= 4'd0;
-                            if (cfg_stop2)
+                            if (cfg_stop2) begin
                                 state <= ST_STOP2;
-                            else
+                            end else if (en && tx_start) begin
+                                shift_reg  <= tx_data;
+                                bit_limit  <= calc_bit_limit(data_bits);
+                                parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
+                                cfg_par_en <= parity_en;
+                                cfg_stop2  <= stop_bits;
+                                tx_pop     <= 1'b1;
+                                txd        <= 1'b0;
+                                state      <= ST_START;
+                            end else begin
                                 state <= ST_IDLE;
+                            end
                         end else begin
                             os_cnt <= os_cnt + 4'd1;
                         end
@@ -177,7 +187,18 @@ module uart_tx (
                     if (tick_16x) begin
                         if (os_cnt == 4'd15) begin
                             os_cnt <= 4'd0;
-                            state  <= ST_IDLE;
+                            if (en && tx_start) begin
+                                shift_reg  <= tx_data;
+                                bit_limit  <= calc_bit_limit(data_bits);
+                                parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
+                                cfg_par_en <= parity_en;
+                                cfg_stop2  <= stop_bits;
+                                tx_pop     <= 1'b1;
+                                txd        <= 1'b0;
+                                state      <= ST_START;
+                            end else begin
+                                state <= ST_IDLE;
+                            end
                         end else begin
                             os_cnt <= os_cnt + 4'd1;
                         end

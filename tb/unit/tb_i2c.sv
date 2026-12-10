@@ -348,6 +348,61 @@ module tb_i2c;
                 $fatal(1, "STOP not observed before completion, prescale case %d", i);
         end
 
+        // 9. Queued multi-byte abort purge regressions (NACK purge + arb_lost purge)
+        wr_s(A_CFG,  32'h0000_0052);
+        wr_s(A_CTRL, 32'h0000_0023); // flush slave TX, then re-enable stretch_en=1
+        wr_s(A_CTRL, 32'h0000_0027); // also flush RX
+        wr_s(A_CTRL, 32'h0000_0021);
+        wr_m(A_CFG,  32'd12);
+        wr_m(A_ERR_CLR, 32'h0000_00FF);
+        wr_m(A_CTRL, 32'h0000_0027);
+        wr_m(A_CTRL, 32'h0000_0021); // en=1, stop_on_nack=1
+
+        // Queue 3-word NACKing transfer (slave 0x3F) followed immediately by valid 2-word write (slave 0x52 -> 0x66)
+        wr_m(A_TX, CMD_START | CMD_WRITE | 16'h007E);
+        wr_m(A_TX, CMD_WRITE | 16'h0010);
+        wr_m(A_TX, CMD_WRITE | CMD_STOP | 16'h0055);
+        wr_m(A_TX, CMD_START | CMD_WRITE | 16'h00A4);
+        wr_m(A_TX, CMD_WRITE | CMD_STOP | 16'h0066);
+        while (dut_m.u_core.busy || !dut_m.u_core.tx_empty) begin
+            @(negedge clk);
+            if (!dut_m.u_core.in_txn && (dut_m.u_core.state == 4'd0) && (!m_scl_oe_n || !m_sda_oe_n))
+                $fatal(1, "I2CM drove bus from IDLE without START during NACK purge");
+        end
+        rd_m(A_STATUS, val);
+        if (!val[16]) $fatal(1, "Expected NACK flag in queued NACK purge test");
+        wr_m(A_ERR_CLR, 32'h0000_0001);
+        rd_s(A_LVL, val);
+        if (val[15:0] !== 16'd1) $fatal(1, "Queued NACK leaked bytes to slave rx_count=%0d", val[15:0]);
+        rd_s(A_RX, val);
+        if (val[7:0] !== 8'h66) $fatal(1, "Post-NACK queued transfer got 0x%02h exp 0x66", val[7:0]);
+
+        // Queue 3-word transfer that loses arbitration while rival keeps bus active
+        wr_m(A_TX, CMD_START | CMD_WRITE | 16'h00FE);
+        wr_m(A_TX, CMD_WRITE | 16'h0010);
+        wr_m(A_TX, CMD_WRITE | CMD_STOP | 16'h0055);
+        wait (dut_m.u_core.state == 4'd3);
+        ext_sda_low = 1'b1;
+        wait (dut_m.u_core.err_status[1] == 1'b1);
+        ext_scl_low = 1'b1; // Keep rival active (not idle, no STOP) before releasing SDA
+        repeat (10) @(negedge clk);
+        ext_sda_low = 1'b0;
+        repeat (60) begin
+            @(negedge clk);
+            if (!m_scl_oe_n || !m_sda_oe_n)
+                $fatal(1, "I2CM touched rival active bus after arb_lost while draining TX queue");
+        end
+        rd_m(A_LVL, val);
+        if (val[31:16] !== 16'd0) $fatal(1, "I2CM failed to drain aborted multi-byte queue tx_count=%0d", val[31:16]);
+        // Rival issues STOP
+        ext_sda_low = 1'b1;
+        repeat (20) @(negedge clk);
+        ext_scl_low = 1'b0;
+        repeat (20) @(negedge clk);
+        ext_sda_low = 1'b0;
+        wait_m_idle();
+        wr_m(A_ERR_CLR, 32'h0000_0002);
+
         if (err_cnt == 0) begin
             $display("TB_I2C PASSED (Fm+/Fast/Std + ReSTART + stretch + glitch + NACK/arb/timeout/SEU passed)");
         end else begin

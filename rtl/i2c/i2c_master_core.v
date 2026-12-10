@@ -200,6 +200,8 @@ module i2c_master_core #(
     reg        cmd_write;
     reg        cmd_stop;
     reg        cmd_nack_rd;
+    reg        orig_cmd_stop;
+    reg        purge_txn;
     reg [31:0] wd_cnt;
 
     reg        nack_p;
@@ -208,7 +210,7 @@ module i2c_master_core #(
     reg        fsm_err_p;
     assign owned_fault = owned_last && (timeout_p || fsm_err_p);
 
-    assign busy = (state != ST_IDLE) || in_txn;
+    assign busy = (state != ST_IDLE) || in_txn || (en && purge_txn && !tx_empty);
 
     wire [15:0] clamped_prescale = (prescale < 16'd8) ? 16'd8 : prescale;
 
@@ -224,19 +226,21 @@ module i2c_master_core #(
             cmd_start    <= 1'b0;
             cmd_read     <= 1'b0;
             cmd_write    <= 1'b0;
-            cmd_stop     <= 1'b0;
-            cmd_nack_rd  <= 1'b0;
-            in_txn       <= 1'b0;
-            wd_cnt       <= 32'd0;
-            tx_pop       <= 1'b0;
-            rx_push      <= 1'b0;
-            rx_push_data <= 8'd0;
-            scl_oe_n     <= 1'b1;
-            sda_oe_n     <= 1'b1;
-            nack_p       <= 1'b0;
-            arb_lost_p   <= 1'b0;
-            timeout_p    <= 1'b0;
-            fsm_err_p    <= 1'b0;
+            cmd_stop      <= 1'b0;
+            cmd_nack_rd   <= 1'b0;
+            orig_cmd_stop <= 1'b0;
+            purge_txn     <= 1'b0;
+            in_txn        <= 1'b0;
+            wd_cnt        <= 32'd0;
+            tx_pop        <= 1'b0;
+            rx_push       <= 1'b0;
+            rx_push_data  <= 8'd0;
+            scl_oe_n      <= 1'b1;
+            sda_oe_n      <= 1'b1;
+            nack_p        <= 1'b0;
+            arb_lost_p    <= 1'b0;
+            timeout_p     <= 1'b0;
+            fsm_err_p     <= 1'b0;
         end else begin
             tx_pop     <= 1'b0;
             rx_push    <= 1'b0;
@@ -244,6 +248,8 @@ module i2c_master_core #(
             arb_lost_p <= 1'b0;
             timeout_p  <= 1'b0;
             fsm_err_p  <= 1'b0;
+            if (!en || tx_fifo_flush)
+                purge_txn <= 1'b0;
 
             case (state)
                 ST_IDLE: begin
@@ -255,31 +261,29 @@ module i2c_master_core #(
                     wd_cnt   <= 32'd0;
                     in_txn   <= 1'b0;
 
-                    if (en && !tx_empty) begin
-                        q_period    <= clamped_prescale;
-                        tx_shift    <= tx_fifo_dout[7:0];
-                        cmd_start   <= tx_fifo_dout[8];
-                        cmd_read    <= tx_fifo_dout[9];
-                        cmd_write   <= tx_fifo_dout[10];
-                        cmd_stop    <= tx_fifo_dout[11];
-                        cmd_nack_rd <= tx_fifo_dout[12];
-                        tx_pop      <= 1'b1;
-
-                        if (tx_fifo_dout[8]) begin
-                            // Require idle bus (scl_f && sda_f) before issuing initial START
-                            state <= ST_START_A;
-                        end else if (tx_fifo_dout[10]) begin
-                            scl_oe_n <= 1'b0;
-                            sda_oe_n <= tx_fifo_dout[7];
-                            state    <= ST_TX_BIT;
-                        end else if (tx_fifo_dout[9]) begin
-                            scl_oe_n <= 1'b0;
-                            sda_oe_n <= 1'b1;
-                            state    <= ST_RX_BIT;
-                        end else if (tx_fifo_dout[11]) begin
-                            scl_oe_n <= 1'b0;
-                            sda_oe_n <= 1'b0;
-                            state    <= ST_STOP_A;
+                    if (!en || tx_fifo_flush) begin
+                        purge_txn <= 1'b0;
+                    end else if (!tx_pop) begin
+                        if (tx_empty) begin
+                            purge_txn <= 1'b0;
+                        end else if (purge_txn) begin
+                            tx_pop <= 1'b1;
+                            if (tx_fifo_dout[11])
+                                purge_txn <= 1'b0;
+                        end else if (!tx_fifo_dout[8]) begin
+                            // Require CMD_START to begin any bus transaction from IDLE
+                            tx_pop <= 1'b1;
+                        end else begin
+                            q_period      <= clamped_prescale;
+                            tx_shift      <= tx_fifo_dout[7:0];
+                            cmd_start     <= tx_fifo_dout[8];
+                            cmd_read      <= tx_fifo_dout[9];
+                            cmd_write     <= tx_fifo_dout[10];
+                            cmd_stop      <= tx_fifo_dout[11];
+                            orig_cmd_stop <= tx_fifo_dout[11];
+                            cmd_nack_rd   <= tx_fifo_dout[12];
+                            tx_pop        <= 1'b1;
+                            state         <= ST_START_A;
                         end
                     end
                 end
@@ -294,6 +298,7 @@ module i2c_master_core #(
                         if (timeout_cycles != 32'd0) begin
                             if (wd_cnt >= timeout_cycles) begin
                                 timeout_p <= 1'b1;
+                                purge_txn <= !orig_cmd_stop;
                                 in_txn    <= 1'b0;
                                 state     <= ST_IDLE;
                             end else begin
@@ -373,6 +378,7 @@ module i2c_master_core #(
                                 if (timeout_cycles != 32'd0) begin
                                     if (wd_cnt >= timeout_cycles) begin
                                         timeout_p <= 1'b1;
+                                        purge_txn <= !orig_cmd_stop;
                                         in_txn    <= 1'b0;
                                         scl_oe_n  <= 1'b1;
                                         sda_oe_n  <= 1'b1;
@@ -389,6 +395,7 @@ module i2c_master_core #(
                                     // Arbitration check at middle of SCL high
                                     if (sda_oe_n && !sda_f) begin
                                         arb_lost_p <= 1'b1;
+                                        purge_txn  <= !orig_cmd_stop;
                                         in_txn     <= 1'b0;
                                         scl_oe_n   <= 1'b1;
                                         sda_oe_n   <= 1'b1;
@@ -448,6 +455,7 @@ module i2c_master_core #(
                                 if (timeout_cycles != 32'd0) begin
                                     if (wd_cnt >= timeout_cycles) begin
                                         timeout_p <= 1'b1;
+                                        purge_txn <= !orig_cmd_stop;
                                         in_txn    <= 1'b0;
                                         scl_oe_n  <= 1'b1;
                                         sda_oe_n  <= 1'b1;
@@ -463,8 +471,10 @@ module i2c_master_core #(
                                     qphase  <= 2'd2;
                                     if (sda_f) begin
                                         nack_p <= 1'b1;
-                                        if (stop_on_nack)
-                                            cmd_stop <= 1'b1;
+                                        if (stop_on_nack) begin
+                                            cmd_stop  <= 1'b1;
+                                            purge_txn <= !orig_cmd_stop;
+                                        end
                                     end
                                 end else begin
                                     clk_cnt <= clk_cnt + 16'd1;
@@ -518,6 +528,7 @@ module i2c_master_core #(
                                 if (timeout_cycles != 32'd0) begin
                                     if (wd_cnt >= timeout_cycles) begin
                                         timeout_p <= 1'b1;
+                                        purge_txn <= !orig_cmd_stop;
                                         in_txn    <= 1'b0;
                                         scl_oe_n  <= 1'b1;
                                         sda_oe_n  <= 1'b1;
@@ -586,6 +597,7 @@ module i2c_master_core #(
                                 if (timeout_cycles != 32'd0) begin
                                     if (wd_cnt >= timeout_cycles) begin
                                         timeout_p <= 1'b1;
+                                        purge_txn <= !orig_cmd_stop;
                                         in_txn    <= 1'b0;
                                         scl_oe_n  <= 1'b1;
                                         sda_oe_n  <= 1'b1;
@@ -653,6 +665,7 @@ module i2c_master_core #(
                         if (timeout_cycles != 32'd0) begin
                             if (wd_cnt >= timeout_cycles) begin
                                 timeout_p <= 1'b1;
+                                purge_txn <= !orig_cmd_stop;
                                 in_txn    <= 1'b0;
                                 sda_oe_n  <= 1'b1;
                                 state     <= ST_IDLE;
@@ -677,6 +690,7 @@ module i2c_master_core #(
                     end else if (timeout_cycles != 0) begin
                         if (wd_cnt >= timeout_cycles) begin
                             timeout_p <= 1'b1;
+                            purge_txn <= !orig_cmd_stop;
                             in_txn <= 1'b0;
                             state <= ST_IDLE;
                         end else wd_cnt <= wd_cnt + 1'b1;
@@ -700,19 +714,20 @@ module i2c_master_core #(
                         sda_oe_n <= 1'b0;
                         clk_cnt  <= 16'd0;
                         state    <= ST_STOP_A;
-                    end else if (!tx_empty) begin
-                        wd_cnt      <= 32'd0;
-                        clk_cnt     <= 16'd0;
-                        qphase      <= 2'd0;
-                        bit_cnt     <= 3'd0;
-                        q_period    <= clamped_prescale;
-                        tx_shift    <= tx_fifo_dout[7:0];
-                        cmd_start   <= tx_fifo_dout[8];
-                        cmd_read    <= tx_fifo_dout[9];
-                        cmd_write   <= tx_fifo_dout[10];
-                        cmd_stop    <= tx_fifo_dout[11];
-                        cmd_nack_rd <= tx_fifo_dout[12];
-                        tx_pop      <= 1'b1;
+                    end else if (!tx_empty && !tx_pop) begin
+                        wd_cnt        <= 32'd0;
+                        clk_cnt       <= 16'd0;
+                        qphase        <= 2'd0;
+                        bit_cnt       <= 3'd0;
+                        q_period      <= clamped_prescale;
+                        tx_shift      <= tx_fifo_dout[7:0];
+                        cmd_start     <= tx_fifo_dout[8];
+                        cmd_read      <= tx_fifo_dout[9];
+                        cmd_write     <= tx_fifo_dout[10];
+                        cmd_stop      <= tx_fifo_dout[11];
+                        orig_cmd_stop <= tx_fifo_dout[11];
+                        cmd_nack_rd   <= tx_fifo_dout[12];
+                        tx_pop        <= 1'b1;
 
                         if (tx_fifo_dout[8]) begin
                             // ReSTART: release SDA high while SCL low, then raise SCL high in ST_START_A
@@ -745,6 +760,8 @@ module i2c_master_core #(
                     clk_cnt   <= 16'd0;
                     qphase    <= 2'd0;
                     bit_cnt   <= 3'd0;
+                    if (in_txn && !orig_cmd_stop)
+                        purge_txn <= 1'b1;
                     in_txn    <= 1'b0;
                     scl_oe_n  <= 1'b1;
                     sda_oe_n  <= 1'b1;

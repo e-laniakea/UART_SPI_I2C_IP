@@ -5,7 +5,8 @@
 //          CS_n, SCLK, and MOSI (no derived SCLK clock domain). Supports all 4
 //          (CPOL, CPHA) modes, MSB/LSB-first, TX/RX FWFT FIFOs, MISO tri-state
 //          enable, TX underrun / RX overrun flags, clean CS abort, and SEU
-//          FSM fault recovery. Requires f_clk >= 8 * f_sclk.
+//          FSM fault recovery. Requires f_clk >= 8 * f_sclk at pins (>= 12 * f_sclk
+//          when paired with 2-FF-synced spi_master_core).
 // Requirements: REQ-SPIS-001..006
 // Compatible: Verilog-2001 / Vivado / ModelSim / Icarus Verilog
 // =============================================================================

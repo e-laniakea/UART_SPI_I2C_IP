@@ -358,11 +358,11 @@ package serial_uvm_pkg;
             apb_wr(12'h014, 32'h0000_0004);
             apb_wr(12'h004, 32'h0000_0001);
 
-            // SPI Slave (slot 2) & Master (slot 1): CPOL=1, CPHA=1, cs_hold=1, sclk_div=4
+            // SPI Slave (slot 2) & Master (slot 1): CPOL=1, CPHA=1, cs_hold=1, sclk_div=5
             apb_wr(12'h208, {13'd0, 1'b0, 1'b1, 1'b1, 16'h00FF});
             apb_wr(12'h214, 32'h0000_0004);
             apb_wr(12'h204, 32'h0000_0001);
-            apb_wr(12'h108, {10'd0, 3'd0, 1'b0, 1'b1, 1'b1, 16'd4});
+            apb_wr(12'h108, {10'd0, 3'd0, 1'b0, 1'b1, 1'b1, 16'd5});
             apb_wr(12'h114, 32'h0000_0004);
             apb_wr(12'h104, 32'h0000_0021);
 

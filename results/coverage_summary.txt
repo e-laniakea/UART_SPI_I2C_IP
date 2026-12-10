@@ -1,5 +1,5 @@
 Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
-Start time: 00:44:21 on Dec 08,2026
+Start time: 12:28:53 on Dec 10,2026
 vcover report -byfile -code sbcf build/cov_merged.ucdb 
 Coverage Report Summary Data by file
 
@@ -68,12 +68,12 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                          313       269        44      85.9
-    Branches                       172       149        23      86.6
-    FEC Condition Terms             23        16         7      69.5
-    FSMs                                                        83.7
+    Stmts                          324       283        41      87.3
+    Branches                       178       156        22      87.6
+    FEC Condition Terms             29        18        11      62.0
+    FSMs                                                        86.4
         States                      16        16         0     100.0
-        Transitions                 40        27        13      67.5
+        Transitions                 37        27        10      72.9
 
 =================================================================================
 === File: rtl/i2c/i2c_slave_apb_top.v
@@ -128,7 +128,7 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                          106       103         3      97.1
+    Stmts                          109       106         3      97.2
     Branches                        56        52         4      92.8
     FEC Condition Terms              7         3         4      42.8
     FSMs                                                        83.3
@@ -201,8 +201,8 @@ Coverage Report Summary Data by file
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
     Stmts                           98        94         4      95.9
-    Branches                        80        75         5      93.7
-    FEC Condition Terms              5         1         4      20.0
+    Branches                        78        74         4      94.8
+    FEC Condition Terms              5         2         3      40.0
     FSMs                                                        90.9
         States                       6         6         0     100.0
         Transitions                 11         9         2      81.8
@@ -212,15 +212,15 @@ Coverage Report Summary Data by file
 =================================================================================
     Enabled Coverage            Active      Hits    Misses % Covered
     ----------------            ------      ----    ------ ---------
-    Stmts                           69        69         0     100.0
-    Branches                        47        47         0     100.0
-    FEC Condition Terms              3         3         0     100.0
-    FSMs                                                        86.3
+    Stmts                           85        84         1      98.8
+    Branches                        50        49         1      98.0
+    FEC Condition Terms              7         4         3      57.1
+    FSMs                                                        84.6
         States                       6         6         0     100.0
-        Transitions                 11         8         3      72.7
+        Transitions                 13         9         4      69.2
 
 
-Total Coverage By File (code coverage only, filtered view): 78.4%
+Total Coverage By File (code coverage only, filtered view): 78.5%
 
-End time: 00:44:21 on Dec 08,2026, Elapsed time: 0:00:00
+End time: 12:28:53 on Dec 10,2026, Elapsed time: 0:00:00
 Errors: 0, Warnings: 0
