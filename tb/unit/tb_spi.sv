@@ -213,10 +213,10 @@ module tb_spi;
         wr_s(A_ERR_CLR, 32'h0000_00FF);
 
         // 6. Fault Injection B: SEU illegal FSM state force on Master and Slave
-        force dut_m.u_core.state = 3'd7;
+        force dut_m.u_core.state = '0;
         @(posedge clk);
         release dut_m.u_core.state;
-        force dut_s.u_core.state = 2'd3;
+        force dut_s.u_core.state = '0;
         @(posedge clk);
         release dut_s.u_core.state;
         repeat (4) @(posedge clk);

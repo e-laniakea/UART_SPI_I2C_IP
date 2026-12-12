@@ -59,16 +59,16 @@ def parse_util(path: pathlib.Path) -> Dict[str, float]:
 def parse_timing(path: pathlib.Path, period_ns: float = 10.0) -> Dict[str, float]:
     txt = path.read_text(encoding="utf-8", errors="replace")
     m = re.search(
-        r"WNS\(ns\).*?\n\s*-+.*?\n\s*([-+]?[0-9]+\.[0-9]+|NA)",
+        r"WNS\(ns\).*?WHS\(ns\).*?\n\s*-+.*?\n\s*([-+]?[0-9]+\.[0-9]+|NA)(?:\s+\S+){3}\s+([-+]?[0-9]+\.[0-9]+|NA)",
         txt,
         flags=re.DOTALL,
     )
-    if not m or m.group(1) == "NA":
+    if not m or "NA" in m.groups():
         raise RuntimeError(f"Failed to parse WNS from {path}")
     wns = float(m.group(1))
     crit = period_ns - wns
     fmax = 1000.0 / crit if crit > 0.0 else 0.0
-    return {"wns_ns": round(wns, 3), "est_fmax_mhz": round(fmax, 2)}
+    return {"wns_ns": round(wns, 3), "whs_ns": float(m.group(2)), "est_fmax_mhz": round(fmax, 2)}
 
 
 def main() -> int:
@@ -81,7 +81,9 @@ def main() -> int:
         tim = parse_timing(RPT_DIR / f"{top_mod}_timing.rpt", period_ns=10.0)
         if util["latches"] != 0:
             raise RuntimeError(f"Non-zero latches inferred in {top_mod}: {util['latches']}")
-        if tim["wns_ns"] <= 0.0:
+        if tim["whs_ns"] < 0.0:
+            raise RuntimeError(f"Hold violation in {top_mod}")
+        if tim["wns_ns"] < 0.0:
             raise RuntimeError(f"Timing failed in {top_mod}: WNS={tim['wns_ns']}")
         rows.append({
             "module": top_mod,
@@ -94,7 +96,7 @@ def main() -> int:
     with csv_path.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=[
             "module", "label", "luts", "lut_logic", "lut_mem",
-            "ffs", "latches", "bram_tiles", "wns_ns", "est_fmax_mhz",
+            "ffs", "latches", "bram_tiles", "wns_ns", "whs_ns", "est_fmax_mhz",
         ])
         w.writeheader()
         w.writerows(rows)

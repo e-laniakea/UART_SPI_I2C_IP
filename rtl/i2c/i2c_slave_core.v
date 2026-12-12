@@ -58,14 +58,13 @@ module i2c_slave_core #(
 );
     localparam integer CNT_W = $clog2(FIFO_DEPTH + 1);
 
-    localparam [2:0] ST_IDLE     = 3'd0;
-    localparam [2:0] ST_ADDR     = 3'd1;
-    localparam [2:0] ST_ADDR_ACK = 3'd2;
-    localparam [2:0] ST_RX_DATA  = 3'd3;
-    localparam [2:0] ST_RX_ACK   = 3'd4;
-    localparam [2:0] ST_TX_DATA  = 3'd5;
-    localparam [2:0] ST_TX_ACK   = 3'd6;
-    // State 3'd7 intentionally unused for SEU detection
+    localparam [6:0] ST_IDLE        = 7'b0000001;
+    localparam [6:0] ST_ADDR        = 7'b0000010;
+    localparam [6:0] ST_ADDR_ACK    = 7'b0000100;
+    localparam [6:0] ST_RX_DATA     = 7'b0001000;
+    localparam [6:0] ST_RX_ACK      = 7'b0010000;
+    localparam [6:0] ST_TX_DATA     = 7'b0100000;
+    localparam [6:0] ST_TX_ACK      = 7'b1000000;
 
     assign scl_o = 1'b0;
     assign sda_o = 1'b0;
@@ -158,13 +157,16 @@ module i2c_slave_core #(
     assign tx_count = {{(16 - CNT_W){1'b0}}, tx_cnt_raw};
     assign rx_count = {{(16 - CNT_W){1'b0}}, rx_cnt_raw};
 
-    (* fsm_safe_state = "default_state" *)
-    reg [2:0]  state;
+    // Explicit distance-two encoding. The default branch flags and recovers.
+    (* fsm_encoding = "none", keep = "true", dont_touch = "yes" *)
+    reg [6:0] state;
     reg [2:0]  bit_cnt;
     reg [7:0]  shift_reg;
     reg        rw_dir;
     reg        rx_accepted;
     reg        stretch_wait;
+    // Worst-case Standard mode tSU;DAT = 250 ns, rounded up at 50 MHz.
+    reg [3:0]  setup_left;
     reg [31:0] wd_cnt;
     reg        tx_udf_p;
     reg        timeout_p;
@@ -174,6 +176,7 @@ module i2c_slave_core #(
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
+            setup_left   <= 0;
             state        <= ST_IDLE;
             bit_cnt      <= 3'd0;
             shift_reg    <= 8'd0;
@@ -199,19 +202,25 @@ module i2c_slave_core #(
             timeout_p <= 1'b0;
             fsm_err_p <= 1'b0;
 
-            if (!en) begin
+            if (en && !stop_det && !start_det && setup_left != 0) begin
+                setup_left <= setup_left - 1'b1;
+                if (setup_left == 1) scl_oe_n <= 1;
+            end else if (!en) begin
+                setup_left <= 0;
                 state        <= ST_IDLE;
                 stretch_wait <= 1'b0;
                 wd_cnt       <= 32'd0;
                 scl_oe_n     <= 1'b1;
                 sda_oe_n     <= 1'b1;
             end else if (stop_det) begin
+                setup_left <= 0;
                 state        <= ST_IDLE;
                 stretch_wait <= 1'b0;
                 wd_cnt       <= 32'd0;
                 scl_oe_n     <= 1'b1;
                 sda_oe_n     <= 1'b1;
             end else if (start_det) begin
+                setup_left <= 0;
                 state        <= ST_ADDR;
                 bit_cnt      <= 3'd0;
                 stretch_wait <= 1'b0;
@@ -317,7 +326,7 @@ module i2c_slave_core #(
                                 shift_reg    <= tx_fifo_dout;
                                 tx_pop       <= 1'b1;
                                 sda_oe_n     <= tx_fifo_dout[7];
-                                scl_oe_n     <= 1'b1; // Release SCL stretch
+                                setup_left   <= 4'd13; // Data first, then release SCL
                                 stretch_wait <= 1'b0;
                                 wd_cnt       <= 32'd0;
                             end else if (timeout_cycles != 32'd0) begin

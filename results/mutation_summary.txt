@@ -1,0 +1,21 @@
+Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Unmodified controls, then single edits in temporary RTL copies.
+KILLED requires a reachable SAT counterexample within 10 sampled steps.
+An elaboration error, timeout or surviving mutant fails the run.
+PASS  reset, input sync and filter (2/3 stages)  assertions=8  induction k=4
+PASS  FIFO W8 D4 AF3 AE1  assertions=12  induction k=1
+KILLED  rst_sync        release reset early
+KILLED  rst_sync        invert busy
+KILLED  sync_ff         bypass final stage
+KILLED  glitch_filter   accept a short high
+KILLED  glitch_filter   ignore low samples
+KILLED  sync_fifo       ignore flush
+KILLED  sync_fifo       write when full
+KILLED  sync_fifo       read when empty
+KILLED  sync_fifo       reverse read pointer
+KILLED  sync_fifo       read from tail
+KILLED  sync_fifo       invert write data
+KILLED  sync_fifo       late almost full
+KILLED  sync_fifo       suppress overflow
+KILLED  sync_fifo       suppress underflow
+PASS  14/14 selected mutations detected

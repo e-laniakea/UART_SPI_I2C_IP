@@ -19,6 +19,8 @@ if (!(Test-Path $python)) {
     $cmd = Get-Command python -ErrorAction SilentlyContinue
     if ($cmd) { $python = $cmd.Source } else { throw "Python not found" }
 }
+& $python scripts/check_fsm.py
+if ($LASTEXITCODE -ne 0) { throw "FSM structure or functional netlist fault test failed" }
 & $python bench/analyze.py
 if ($LASTEXITCODE -ne 0) { throw "bench/analyze.py failed" }
 

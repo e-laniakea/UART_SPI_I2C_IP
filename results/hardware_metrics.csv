@@ -1,7 +1,7 @@
-module,label,luts,lut_logic,lut_mem,ffs,latches,bram_tiles,wns_ns,est_fmax_mhz
-uart_apb_top,UART (APB3),414,398,16,280,0,0.0,5.958,247.4
-spi_master_apb_top,SPI Master (APB3),290,274,16,217,0,0.0,5.247,210.39
-spi_slave_apb_top,SPI Slave (APB3),245,229,16,179,0,0.0,6.285,269.18
-i2c_master_apb_top,I2C Master (APB3),582,564,18,274,0,0.0,3.809,161.52
-i2c_slave_apb_top,I2C Slave (APB3),338,322,16,205,0,0.0,5.131,205.38
-serial_subsys_apb_top,Unified Subsys (5-Core APB3),1881,1799,82,1155,0,0.0,3.809,161.52
+module,label,luts,lut_logic,lut_mem,ffs,latches,bram_tiles,wns_ns,whs_ns,est_fmax_mhz
+uart_apb_top,UART (APB3),491,475,16,322,0,0.0,2.709,0.13,137.16
+spi_master_apb_top,SPI Master (APB3),369,353,16,257,0,0.0,3.221,0.13,147.51
+spi_slave_apb_top,SPI Slave (APB3),325,309,16,221,0,0.0,2.97,0.13,142.25
+i2c_master_apb_top,I2C Master (APB3),811,791,20,348,0,0.0,2.353,0.13,130.77
+i2c_slave_apb_top,I2C Slave (APB3),389,373,16,213,0,0.0,4.87,0.13,194.93
+serial_subsys_apb_top,Unified Subsys (5-Core APB3),2397,2313,84,1353,0,0.0,2.353,0.13,130.77

@@ -265,12 +265,12 @@ module tb_uart;
 
         // 7. Fault Injection C: SEU illegal FSM state force on TX and RX FSMs
         use_ext_rx = 1'b0;
-        force dut.u_core.u_tx.state = 3'd7;
+        force dut.u_core.u_tx.state = '0;
         @(posedge clk);
         release dut.u_core.u_tx.state;
         repeat (3) @(posedge clk);
 
-        force dut.u_core.u_rx.state = 3'd7;
+        force dut.u_core.u_rx.state = '0;
         @(posedge clk);
         release dut.u_core.u_rx.state;
         repeat (3) @(posedge clk);

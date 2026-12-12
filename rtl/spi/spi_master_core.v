@@ -8,7 +8,7 @@
 // Requirements: REQ-SPIM-001..009
 // Compatible: Verilog-2001 / Vivado / ModelSim / Icarus Verilog
 // =============================================================================
-module spi_master_core #(
+module spi_master_core_ext #(
     parameter integer DATA_WIDTH  = 8,
     parameter integer FIFO_DEPTH  = 16,
     parameter integer NUM_CS      = 4,
@@ -23,7 +23,7 @@ module spi_master_core #(
     input  wire                  rx_fifo_flush,
     input  wire                  loopback_en,
     input  wire                  err_cnt_clr,
-    input  wire [15:0]           sclk_div,      // Half-period = (sclk_div + 1) clk cycles; initial CS setup >= 6 clk cycles
+    input  wire [15:0]           sclk_div,      // External divider floor = SYNC_STAGES, BIT has no floor
     input  wire                  cpol,
     input  wire                  cpha,
     input  wire                  lsb_first,
@@ -48,7 +48,7 @@ module spi_master_core #(
     output wire                  rx_almost_empty,
     output wire [15:0]           tx_count,
     output wire [15:0]           rx_count,
-    input  wire [7:0]            err_clr,       // W1C: [0]tx_ovf [1]rx_ovf [2]rx_udf [7]fsm_err
+    input  wire [7:0]            err_clr,       // W1C: [0]tx_ovf [1]rx_ovf [2]rx_udf [5]timeout [6]bad_cs [7]fsm_err
     output reg  [7:0]            err_status,
     output reg  [15:0]           rx_ovf_cnt,
 
@@ -56,17 +56,17 @@ module spi_master_core #(
     output reg                   spi_sclk,
     output reg                   spi_mosi,
     input  wire                  spi_miso,
-    output reg  [NUM_CS-1:0]     spi_cs_n
+    output reg  [NUM_CS-1:0]     spi_cs_n,
+    input  wire [31:0]           timeout_cycles // continuous CS-low budget, zero disables
 );
     localparam integer CNT_W = $clog2(FIFO_DEPTH + 1);
     localparam integer BIT_W = $clog2(DATA_WIDTH + 1);
 
-    localparam [2:0] ST_IDLE     = 3'd0;
-    localparam [2:0] ST_CS_SETUP = 3'd1;
-    localparam [2:0] ST_SHIFT    = 3'd2;
-    localparam [2:0] ST_CS_HOLD  = 3'd3;
-    localparam [2:0] ST_CS_EXIT  = 3'd4;
-    // States 3'd5..3'd7 intentionally unused for SEU detection
+    localparam [4:0] ST_IDLE        = 5'b00001;
+    localparam [4:0] ST_CS_SETUP    = 5'b00010;
+    localparam [4:0] ST_SHIFT       = 5'b00100;
+    localparam [4:0] ST_CS_HOLD     = 5'b01000;
+    localparam [4:0] ST_CS_EXIT     = 5'b10000;
 
     // synthesis translate_off
     initial begin
@@ -77,8 +77,9 @@ module spi_master_core #(
     end
     // synthesis translate_on
 
-    (* fsm_safe_state = "default_state" *)
-    reg [2:0]            state;
+    // Explicit distance-two encoding. The default branch flags and recovers.
+    (* fsm_encoding = "none", keep = "true", dont_touch = "yes" *)
+    reg [4:0] state;
     reg [15:0]           div_cnt;
     reg [15:0]           eff_div;
     reg [15:0]           setup_div;
@@ -89,7 +90,8 @@ module spi_master_core #(
     reg                  cfg_cpol;
     reg                  cfg_cpha;
     reg                  cfg_lsb;
-    reg [2:0]            cfg_cs_sel;
+    reg                  cfg_hold;
+    reg                  cfg_loopback;
     reg                  fsm_err_pulse;
 
     reg                  tx_pop;
@@ -104,7 +106,7 @@ module spi_master_core #(
     wire [CNT_W-1:0]      rx_cnt_raw;
 
     wire                  miso_sync;
-    wire                  miso_eff = loopback_en ? spi_mosi : miso_sync;
+    wire                  miso_eff = cfg_loopback ? spi_mosi : miso_sync;
 
     do254_sync_ff #(
         .WIDTH     (1),
@@ -161,18 +163,34 @@ module spi_master_core #(
     assign tx_count = {{(16 - CNT_W){1'b0}}, tx_cnt_raw};
     assign rx_count = {{(16 - CNT_W){1'b0}}, rx_cnt_raw};
 
-    function [NUM_CS-1:0] decode_cs_n;
-        input [2:0] sel;
-        reg [NUM_CS-1:0] mask;
-        begin
-            mask = {NUM_CS{1'b1}};
-            if (sel < NUM_CS[2:0])
-                mask[sel] = 1'b0;
-            else
-                mask[0] = 1'b0;
-            decode_cs_n = mask;
-        end
-    endfunction
+    // Out-of-range selections leave every pin high and preserve the FIFO head.
+    wire [7:0] cs_mask = 8'b1 << cs_sel;
+    wire [NUM_CS-1:0] selected_n = ~cs_mask[NUM_CS-1:0];
+    wire tx_pending = en && !tx_empty && !tx_fifo_flush;
+    wire bad_cs = (state == ST_IDLE) && tx_pending && (&selected_n);
+    wire continue_burst = tx_pending && cfg_hold && cs_hold && (spi_cs_n == selected_n);
+
+    // A pin value launched at a shift edge needs at least SYNC_STAGES + 1
+    // clocks to reach the sampler. Add board and slave delays in software.
+    wire [15:0] requested_div = (!loopback_en && sclk_div < SYNC_STAGES[15:0]) ?
+                               SYNC_STAGES[15:0] : sclk_div;
+
+    // Time the whole assertion, including inter-word gaps. A normal release
+    // on the last permitted clock completes without a timeout.
+    reg [31:0] cs_cycles;
+    wire cs_active = (state == ST_CS_SETUP) || (state == ST_SHIFT) || (state == ST_CS_HOLD);
+    wire cs_done = (state == ST_CS_HOLD) && (div_cnt >= eff_div) && !continue_burst;
+    wire [31:0] cs_next = cs_cycles + 32'd1;
+    wire timeout_hit = cs_active && !cs_done && (timeout_cycles != 0) &&
+                       (cs_next >= timeout_cycles);
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n)
+            cs_cycles <= 32'd0;
+        else if (!cs_active || (timeout_cycles == 0))
+            cs_cycles <= 32'd0;
+        else
+            cs_cycles <= cs_next;
+    end
 
     wire [DATA_WIDTH-1:0] rx_shifted_next = cfg_lsb ?
         {miso_eff, rx_shreg[DATA_WIDTH-1:1]} :
@@ -191,7 +209,8 @@ module spi_master_core #(
             cfg_cpol      <= 1'b0;
             cfg_cpha      <= 1'b0;
             cfg_lsb       <= 1'b0;
-            cfg_cs_sel    <= 3'd0;
+            cfg_hold      <= 1'b0;
+            cfg_loopback  <= 1'b0;
             tx_pop        <= 1'b0;
             rx_push       <= 1'b0;
             rx_push_data  <= {DATA_WIDTH{1'b0}};
@@ -204,27 +223,34 @@ module spi_master_core #(
             rx_push       <= 1'b0;
             fsm_err_pulse <= 1'b0;
 
-            case (state)
+            if (timeout_hit) begin
+                spi_cs_n <= {NUM_CS{1'b1}};
+                spi_sclk <= cfg_cpol;
+                spi_mosi <= 1'b0;
+                div_cnt  <= 16'd0;
+                state    <= ST_CS_EXIT;
+            end else case (state)
                 ST_IDLE: begin
                     spi_sclk <= cpol;
                     spi_cs_n <= {NUM_CS{1'b1}};
                     div_cnt  <= 16'd0;
                     phase    <= 1'b0;
-                    if (en && !tx_empty) begin
+                    // If CPOL changed during a previous frame, let the
+                    // registered SCLK settle with all CS high for one clk.
+                    // Keep the FIFO head until the actual CS assertion.
+                    if (tx_pending && !bad_cs && (spi_sclk == cpol)) begin
                         cfg_cpol   <= cpol;
                         cfg_cpha   <= cpha;
                         cfg_lsb    <= lsb_first;
-                        cfg_cs_sel <= cs_sel;
-                        // Keep initial CS setup >= 6 clk cycles for external slave 2-FF sync + IDLE->ACTIVE,
-                        // while allowing full sclk_div range during ST_SHIFT.
-                        eff_div    <= sclk_div;
-                        setup_div  <= (sclk_div < 16'd5) ? 16'd5 : sclk_div;
+                        cfg_hold     <= cs_hold;
+                        cfg_loopback <= loopback_en;
+                        eff_div    <= requested_div;
+                        setup_div  <= (requested_div < 16'd5) ? 16'd5 : requested_div;
                         tx_shreg   <= tx_fifo_dout;
                         rx_shreg   <= {DATA_WIDTH{1'b0}};
                         bit_cnt    <= {BIT_W{1'b0}};
                         tx_pop     <= 1'b1;
-                        spi_sclk   <= cpol;
-                        spi_cs_n   <= decode_cs_n(cs_sel);
+                        spi_cs_n   <= selected_n;
                         spi_mosi   <= (!cpha) ? (lsb_first ? tx_fifo_dout[0] : tx_fifo_dout[DATA_WIDTH-1]) : 1'b0;
                         state      <= ST_CS_SETUP;
                     end
@@ -292,7 +318,7 @@ module spi_master_core #(
 
                 ST_CS_HOLD: begin
                     spi_sclk <= cfg_cpol;
-                    if (en && cs_hold && !tx_empty) begin
+                    if (continue_burst) begin
                         if (div_cnt >= eff_div) begin
                             div_cnt   <= 16'd0;
                             setup_div <= eff_div;
@@ -342,7 +368,9 @@ module spi_master_core #(
 
     wire [7:0] err_events = {
         fsm_err_pulse,
-        4'b0000,
+        bad_cs,
+        timeout_hit,
+        2'b00,
         rx_fifo_udf,
         rx_fifo_ovf,
         tx_fifo_ovf
@@ -361,4 +389,92 @@ module spi_master_core #(
         end
     end
 
+endmodule
+
+// Direct-instantiation interface retained for legacy users without a watchdog.
+module spi_master_core #(
+    parameter integer DATA_WIDTH  = 8,
+    parameter integer FIFO_DEPTH  = 16,
+    parameter integer NUM_CS      = 4,
+    parameter integer SYNC_STAGES = 2
+) (
+    input  wire                  clk,
+    input  wire                  rst_n,
+    input  wire                  en,
+    input  wire                  tx_fifo_flush,
+    input  wire                  rx_fifo_flush,
+    input  wire                  loopback_en,
+    input  wire                  err_cnt_clr,
+    input  wire [15:0]           sclk_div,
+    input  wire                  cpol,
+    input  wire                  cpha,
+    input  wire                  lsb_first,
+    input  wire                  cs_hold,
+    input  wire [2:0]            cs_sel,
+    input  wire                  tx_wr_en,
+    input  wire [DATA_WIDTH-1:0] tx_wr_data,
+    input  wire                  rx_rd_en,
+    output wire [DATA_WIDTH-1:0] rx_rd_data,
+    output wire                  busy,
+    output wire                  tx_full,
+    output wire                  tx_empty,
+    output wire                  tx_almost_full,
+    output wire                  tx_almost_empty,
+    output wire                  rx_full,
+    output wire                  rx_empty,
+    output wire                  rx_almost_full,
+    output wire                  rx_almost_empty,
+    output wire [15:0]           tx_count,
+    output wire [15:0]           rx_count,
+    input  wire [7:0]            err_clr,
+    output wire [7:0]            err_status,
+    output wire [15:0]           rx_ovf_cnt,
+    output wire                  spi_sclk,
+    output wire                  spi_mosi,
+    input  wire                  spi_miso,
+    output wire [NUM_CS-1:0]     spi_cs_n
+);
+    spi_master_core_ext #(
+        .DATA_WIDTH(DATA_WIDTH),
+        .FIFO_DEPTH(FIFO_DEPTH),
+        .NUM_CS(NUM_CS),
+        .SYNC_STAGES(SYNC_STAGES)
+    ) u_core (
+        .clk(clk),
+        .rst_n(rst_n),
+        .en(en),
+        .tx_fifo_flush(tx_fifo_flush),
+        .rx_fifo_flush(rx_fifo_flush),
+        .loopback_en(loopback_en),
+        .err_cnt_clr(err_cnt_clr),
+        .sclk_div(sclk_div),
+        .cpol(cpol),
+        .cpha(cpha),
+        .lsb_first(lsb_first),
+        .cs_hold(cs_hold),
+        .cs_sel(cs_sel),
+        .tx_wr_en(tx_wr_en),
+        .tx_wr_data(tx_wr_data),
+        .rx_rd_en(rx_rd_en),
+        .rx_rd_data(rx_rd_data),
+        .busy(busy),
+        .tx_full(tx_full),
+        .tx_empty(tx_empty),
+        .tx_almost_full(tx_almost_full),
+        .tx_almost_empty(tx_almost_empty),
+        .rx_full(rx_full),
+        .rx_empty(rx_empty),
+        .rx_almost_full(rx_almost_full),
+        .rx_almost_empty(rx_almost_empty),
+        .tx_count(tx_count),
+        .rx_count(rx_count),
+        .err_clr(err_clr),
+        .err_status(err_status),
+        .rx_ovf_cnt(rx_ovf_cnt),
+        .spi_sclk(spi_sclk),
+        .spi_mosi(spi_mosi),
+        .spi_miso(spi_miso),
+        .spi_cs_n(spi_cs_n),
+        .timeout_cycles(32'd0)
+    );
 endmodule

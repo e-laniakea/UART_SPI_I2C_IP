@@ -18,3 +18,24 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+# Keep local build transcripts and raw captures out of commits.
+*.wlf
+*.jou
+*.log
+*.rpt
+*.bit
+*.dcp
+*.pyc
+*.ucdb
+*.vcd
+**/.Xil/
+/tb/edge_review/results/
+/results/uvm_matrix/
+/results/uvm_fractional/
+/results/bus_probes/
+/results/bus_matrix/*.txt
+/results/bus_matrix/*.json
+/results/bus_matrix/*.html
+/results/bus_edges/*.txt
+/results/bus_edges/*.json
+/results/rev4/*/*.txt

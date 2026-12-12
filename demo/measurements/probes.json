@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-12-12T21:08:45+08:00",
+  "clock_hz": 50000000,
+  "strict_spi": true,
+  "sha256": {
+    "run_edge_review.py": "e1ddee5b81f718bdf0eb8b59957f0f0fcaacf628fbdeafd6d642bf90e32836ba",
+    "rtl/common/do254_sync_ff.v": "658d8442e55888134af160f7b352178e913d06dd9b25c61a6bd6d81776373f0f",
+    "rtl/common/do254_sync_fifo.v": "8866c333e36c636875e96bea1195f4bc395e12bd6d4679fb255ce22e8b925af3",
+    "rtl/common/do254_rst_sync.v": "65c6b074686ea66b8e1afc46147fa4b1be66b15a896cca132d6399049e627e07",
+    "rtl/common/serial_apb_regs.v": "34f7dbb68d7b628eef4e2be21e4b4754bc801d6fff5495804308950a5a0eac92",
+    "rtl/spi/spi_master_core.v": "5f22555252ed945ff2f129c621f5b56104adbe72a1b19048e797ea15d49c0649",
+    "rtl/spi/spi_master_apb_top.v": "ef32d2de3f43fd0035b283617cd05b105b69e803cfd5a8762bb6ee05a553b01c",
+    "tb_spi_cpol.sv": "d42d11149cb532ab20a9cc7b9e803eedb85cfd6481ba2f8550321145d8ffdd2b",
+    "rtl/common/do254_glitch_filter.v": "3a19a1c4820e13c66eca52f555d622b22c515f93bcb86e5d7222f6d8734f87c1",
+    "rtl/i2c/i2c_master_core.v": "a29969a1394d698b1942bea89d0c6647f016a9a2c2d149eee95029ba3e124f37",
+    "rtl/i2c/i2c_slave_core.v": "3cb78fd81d553c84860f65a3639b0aa763f659b4d998ad1740aec75a048f8583",
+    "tb_i2c_read_arbitration.sv": "000f8512d6defab8764a5547c03ec67392eaafb1e507d89ef4994ef0d63dcac2"
+  },
+  "iverilog": "Icarus Verilog version 12.0 (devel) (s20150603-1539-g2693dd32b)",
+  "spi": {
+    "controls": 16,
+    "in_flight": 8,
+    "simultaneous_edges": 0
+  },
+  "i2c": {
+    "controls": 9,
+    "ack_conflicts": 3,
+    "failed_divisors": []
+  },
+  "exit_code": 0
+}

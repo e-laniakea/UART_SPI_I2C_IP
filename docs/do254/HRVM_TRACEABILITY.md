@@ -1,51 +1,104 @@
-# Hardware Requirements Verification Matrix (HRVM)
+# Hardware requirements verification matrix (HRVM)
 
-Bidirectional traceability matrix linking requirements (`HRD_REQUIREMENTS.md`) to RTL modules, testbench evidence, and measured ModelSim SE-64 `vcover` (`+cover=sbcf`) structural code coverage.
+## Additional checks, 2026-12-12
 
-## 1. Requirements Traceability
+**UART-RX-START** · `uart_rx` rejects a false start after two high votes at count 7 or 8 and accepts a subsequent falling edge. Check payload, depth, flags and counters.
 
-| Req ID | Implementing RTL | Testbench & Case | Status |
-|---|---|---|---|
-| REQ-COM-001 | `do254_rst_sync.v`, all `*_apb_top.v` | `tb_uart`, `tb_spi`, `tb_i2c`, `serial_uvm_tb` | PASS |
-| REQ-COM-002 | `do254_sync_ff.v` | `tb_uart`, `tb_spi`, `tb_i2c`, `serial_uvm_tb` | PASS |
-| REQ-COM-003 | `do254_glitch_filter.v` | `tb_i2c` (SCL glitch spike) | PASS |
-| REQ-COM-004 | `do254_sync_fifo.v` | `tb_uart`, `tb_spi`, `tb_i2c`, `serial_uvm_tb` | PASS |
-| REQ-COM-005 | All `*_apb_top.v`, `serial_subsys_apb_top.v` | `tb_uart`, `tb_spi`, `tb_i2c`, `serial_uvm_tb` (`100%` slot/RW cov), Vivado OOC (`0` latches) | PASS |
-| REQ-COM-006 | `uart_core.v`, `spi_*_core.v`, `i2c_*_core.v` | `tb_uart`, `tb_spi`, `tb_i2c` (`ERR_CLR` W1C checks) | PASS |
-| REQ-COM-007 | All protocol FSMs (`uart_tx`, `uart_rx`, `spi_m`, `spi_s`, `i2c_m`, `i2c_s`) | SEU `force`/`release` illegal-state injection in `tb_uart`, `tb_spi`, `tb_i2c` | PASS |
-| REQ-UART-001..005 | `uart_baud_gen.v`, `uart_tx.v`, `uart_rx.v`, `uart_core.v` | `tb_uart` (5/6/7/8b, parity, 1/2 stop, glitch, par/frm/brk faults, 16B burst, back-to-back +/-2.08% baud mismatch & TX period), `serial_uvm_tb` | PASS |
-| REQ-UART-006 | `uart_core.v` | `tb_uart` (BIT internal loopback `CTRL[3]`) | PASS |
-| REQ-UART-007 | `uart_core.v` | Code review (`rx_idle_cnt` against `timeout_cycles`); counter exercised at `timeout_cycles=0` | PASS |
-| REQ-UART-008..010 | `uart_core.v`, `uart_apb_top.v` | `tb_uart` (`ERR_CNT`, SEU `uart_tx`/`uart_rx` `3'd7`), `serial_uvm_tb` (`irq_vec[0]`) | PASS |
-| REQ-SPIM-001..009 | `spi_master_core.v`, `spi_master_apb_top.v` | `tb_spi` (all 4 modes, MSB/LSB, multi-CS, `cs_hold` CPHA=0/1 bursts, `sclk_div=1` BIT, IRQ, SEU `3'd7`), `serial_uvm_tb` | PASS |
-| REQ-SPIS-001..006 | `spi_slave_core.v`, `spi_slave_apb_top.v` | `tb_spi` (all 4 modes, MSB/LSB, underrun, premature `cs_n` abort, SEU `2'd3`), `serial_uvm_tb` | PASS |
-| REQ-I2CM-001..011 | `i2c_master_core.v`, `i2c_master_apb_top.v` | `tb_i2c` (Std/Fast/Fm+, multi-byte, ReSTART read, stretch, NACK + multi-byte purge, `arb_lost` + queue purge, `bus_timeout`, 16-bit prescale STOP, SEU `4'd15`), `serial_uvm_tb` | PASS |
-| REQ-I2CS-001..006 | `i2c_slave_core.v`, `i2c_slave_apb_top.v` | `tb_i2c` (addr 0x52, ReSTART, SCL stretching, glitch reject, SEU `3'd7`), `serial_uvm_tb` | PASS |
+**I2C-M-SYNC** · `i2c_master_core` samples at the end of the shared high phase and follows a joint repeated START. The losing controller releases SCL/SDA without an extra STOP. Exercise address, payload and read-response arbitration.
 
-## 2. Structural Code Coverage Summary (`results/coverage_summary.txt`)
+See [UVM stimuli](../../tb/rev4/traces.sv) and [reproduction and evidence](../../demo/rev4/README.md). Ports and register definitions are unchanged.
 
-Merged across `tb_uart`, `tb_spi`, `tb_i2c`, and `serial_uvm_tb` (`vcover report -byfile -code sbcf`):
+[中文版](HRVM_TRACEABILITY_CN.md) · [Requirements](HRD_REQUIREMENTS.md) · [Verification plan](HVP_VERIFICATION_PLAN.md)
 
-| RTL File | Stmt Cov | Branch Cov | FEC Cond | FSM States | FSM State Cov | FSM Trans Cov |
-|---|---:|---:|---:|---:|---:|---:|
-| `rtl/common/do254_glitch_filter.v` | 100.0% (6/6) | 100.0% (5/5) | — | — | — | — |
-| `rtl/common/do254_rst_sync.v` | 100.0% (3/3) | 100.0% (2/2) | — | — | — | — |
-| `rtl/common/do254_sync_ff.v` | 100.0% (9/9) | 100.0% (2/2) | — | — | — | — |
-| `rtl/common/do254_sync_fifo.v` | 100.0% (25/25) | 100.0% (12/12) | — | — | — | — |
-| `rtl/serial_subsys_apb_top.v` | 100.0% (20/20) | 100.0% (8/8) | — | — | — | — |
-| `rtl/uart/uart_baud_gen.v` | 78.5% (11/14) | 80.0% (4/5) | — | — | — | — |
-| `rtl/uart/uart_tx.v` | 98.8% (84/85) | 98.0% (49/50) | 57.1% (4/7) | 6/6 | 100.0% | 69.2% (9/13) |
-| `rtl/uart/uart_rx.v` | 95.9% (94/98) | 94.8% (74/78) | 40.0% (2/5) | 6/6 | 100.0% | 81.8% (9/11) |
-| `rtl/uart/uart_core.v` | 85.0% (17/20) | 84.6% (11/13) | 20.0% (2/10) | — | — | — |
-| `rtl/uart/uart_apb_top.v` | 94.3% (50/53) | 88.8% (24/27) | — | — | — | — |
-| `rtl/spi/spi_master_core.v` | 97.2% (106/109) | 92.8% (52/56) | 42.8% (3/7) | 5/5 | 100.0% | 66.6% (6/9) |
-| `rtl/spi/spi_master_apb_top.v` | 91.0% (51/56) | 81.4% (22/27) | — | — | — | — |
-| `rtl/spi/spi_slave_core.v` | 95.2% (60/63) | 94.7% (36/38) | 44.4% (4/9) | 2/2 | 100.0% | 100.0% (2/2) |
-| `rtl/spi/spi_slave_apb_top.v` | 90.0% (45/50) | 81.4% (22/27) | — | — | — | — |
-| `rtl/i2c/i2c_master_core.v` | 87.3% (283/324) | 87.6% (156/178) | 62.0% (18/29) | 16/16 | 100.0% | 72.9% (27/37) |
-| `rtl/i2c/i2c_master_apb_top.v` | 93.3% (42/45) | 88.8% (24/27) | — | — | — | — |
-| `rtl/i2c/i2c_slave_core.v` | 83.3% (115/138) | 86.9% (60/69) | 0.0% (0/4) | 7/7 | 100.0% | 73.6% (14/19) |
-| `rtl/i2c/i2c_slave_apb_top.v` | 88.8% (40/45) | 81.4% (22/27) | — | — | — | — |
-| **Total (18 files, by file)** | **91.2% (1061/1163)** | **89.8% (585/651)** | **46.4% (33/71)** | **42/42** | **100.0%** | **73.6% (67/91)** |
+Each row identifies the implementation and applicable checks. A listed test defines scope. Review items have no separate dynamic pass claim. SPI core files contain both compatibility wrappers and extended implementations. Module and constraint names refer to `rtl/` and `constraints/`.
 
-*Note: Remaining unhit statement/transition bins belong to defensive `(!en)` mid-transfer abort branches and unexercised watchdog-stretch edge cases in `i2c_slave_core` / `uart_core`.*
+## Evidence index
+
+- [Regression](../../results/regression.txt) records seven directed suites and one subsystem UVM suite. Timing values come from simulation. APB functional coverage applies only to defined bins. [Structural coverage](../../results/coverage_summary.txt) reports statements, branches, conditions and tool-recognized FSMs by file. Missing categories do not imply closure.
+- [Formal](../../results/formal_summary.txt) covers two and three stages of reset, input synchronization and filtering, plus 8-bit synchronous FIFOs of depths 4 and 16. [Mutation](../../results/mutation_summary.txt) detected all 14 selected mutations within ten steps. Both checks target common blocks.
+- [FSM netlist injection](../../results/fsm_netlist.txt) checks 36, 36, 25, 4, 144 and 49 source-code/bit-position combinations for UART TX, UART RX, SPI master, SPI slave, I2C master and I2C slave respectively. All 294 trials check idle recovery, `STATUS[23]` and W1C. Non-idle source codes are forced while other datapath registers retain idle context.
+- [Synthesis](../../results/hardware_metrics.csv) records OOC resource and timing estimates for six tops. XDC/OOC review also uses the locally generated `*.check.rpt`, `*.exceptions.rpt` and `methodology.rpt`. Board timing and metastability are outside this scope.
+
+## Common platform
+
+| ID | Implementation | Test or review |
+|---|---|---|
+| REQ-COM-001 | `do254_rst_sync`, `serial_apb_regs`, `serial_subsys_apb_top` | `tb_bus_timing`, `formal` |
+| REQ-COM-002 | `do254_sync_ff`, `serial_ip_timing.xdc` | `formal`, `XDC/OOC` |
+| REQ-COM-003 | `do254_glitch_filter` | `tb_i2c`, `formal` |
+| REQ-COM-004 | `do254_sync_fifo` | `formal`, `mutation`, `serial_uvm_tb` |
+| REQ-COM-005 | `serial_apb_regs`, `serial_subsys_apb_top` | `tb_bus_timing`, `serial_uvm_tb`, `OOC` |
+| REQ-COM-006 | `serial_apb_regs`, `protocol cores` | `tb_uart`, `tb_spi`, `tb_i2c`, `tb_uart_spi_limits` |
+| REQ-COM-007 | `uart_tx`, `uart_rx`, `spi_*_core`, `i2c_*_core` | `tb_uart`, `tb_spi`, `tb_i2c`, `FSM` |
+
+## UART
+
+| ID | Implementation | Test or review |
+|---|---|---|
+| REQ-UART-001 | `uart_baud_gen` | `tb_uart`, `lint` |
+| REQ-UART-002 | `uart_tx` | `tb_uart` |
+| REQ-UART-003 | `uart_rx` | `tb_uart` |
+| REQ-UART-004 | `uart_rx` | `tb_uart` |
+| REQ-UART-005 | `uart_core` | `tb_uart`, `serial_uvm_tb` |
+| REQ-UART-006 | `uart_core` | `tb_uart`, `tb_uart_spi_limits` |
+| REQ-UART-007 | `uart_core` | `tb_uart_spi_limits` |
+| REQ-UART-008 | `uart_core` | `tb_uart`, `review` |
+| REQ-UART-009 | `uart_tx`, `uart_rx` | `tb_uart`, `FSM` |
+| REQ-UART-010 | `uart_apb_top`, `serial_apb_regs` | `tb_uart_spi_limits`, `serial_uvm_tb` |
+| REQ-UART-011 | `uart_core`, `uart_tx`, `uart_rx` | `tb_uart_spi_limits`, `tb_serial_edges` |
+
+## SPI master
+
+| ID | Implementation | Test or review |
+|---|---|---|
+| REQ-SPIM-001 | `spi_master_core` | `tb_spi` |
+| REQ-SPIM-002 | `spi_master_core` | `tb_bus_timing`, `tb_uart_spi_limits` |
+| REQ-SPIM-003 | `spi_master_core` | `tb_spi`, `review` |
+| REQ-SPIM-004 | `spi_master_core` | `tb_uart_spi_limits`, `tb_serial_edges` |
+| REQ-SPIM-005 | `spi_master_core` | `tb_spi`, `tb_uart_spi_limits`, `bus_edges_tb`, [FPGA](../../demo/measurements/bus_comparison.csv) |
+| REQ-SPIM-006 | `spi_master_core` | `tb_spi`, `serial_uvm_tb` |
+| REQ-SPIM-007 | `spi_master_core` | `tb_spi`, `tb_bus_timing` |
+| REQ-SPIM-008 | `spi_master_core` | `tb_spi`, `FSM` |
+| REQ-SPIM-009 | `spi_master_apb_top`, `serial_apb_regs` | `tb_spi`, `tb_uart_spi_limits`, `serial_uvm_tb` |
+| REQ-SPIM-010 | `spi_master_core`, `spi_master_apb_top` | `tb_uart_spi_limits` |
+
+## SPI slave
+
+| ID | Implementation | Test or review |
+|---|---|---|
+| REQ-SPIS-001 | `spi_slave_core` | `tb_spi`, `XDC/OOC` |
+| REQ-SPIS-002 | `spi_slave_core` | `tb_spi`, `serial_uvm_tb` |
+| REQ-SPIS-003 | `spi_slave_core` | `tb_uart_spi_limits`, `tb_spi` |
+| REQ-SPIS-004 | `spi_slave_core` | `tb_spi` |
+| REQ-SPIS-005 | `spi_slave_core` | `tb_spi` |
+| REQ-SPIS-006 | `spi_slave_core` | `tb_spi`, `FSM` |
+| REQ-SPIS-007 | `spi_slave_core`, `spi_slave_apb_top` | `tb_uart_spi_limits` |
+
+## I2C master
+
+| ID | Implementation | Test or review |
+|---|---|---|
+| REQ-I2CM-001 | `i2c_master_core` | `tb_i2c`, `OOC` |
+| REQ-I2CM-002 | `i2c_master_core` | `tb_i2c`, `formal` |
+| REQ-I2CM-003 | `i2c_master_core` | `tb_i2c_recovery`, `tb_bus_timing` |
+| REQ-I2CM-004 | `i2c_master_core` | `tb_i2c`, `serial_uvm_tb` |
+| REQ-I2CM-005 | `i2c_master_core` | `tb_i2c`, `serial_uvm_tb` |
+| REQ-I2CM-006 | `i2c_master_core` | `tb_i2c`, `tb_serial_edges` |
+| REQ-I2CM-007 | `i2c_master_core` | `tb_i2c` |
+| REQ-I2CM-008 | `i2c_master_core` | `tb_i2c`, `bus_edges_tb`, [FPGA](../../demo/measurements/bus_comparison.csv) |
+| REQ-I2CM-009 | `i2c_master_core` | `tb_i2c`, `tb_i2c_recovery`, `tb_serial_edges` |
+| REQ-I2CM-010 | `i2c_master_core` | `tb_i2c`, `tb_i2c_recovery` |
+| REQ-I2CM-011 | `i2c_master_core` | `tb_i2c`, `FSM` |
+| REQ-I2CM-012 | `i2c_master_core` | `tb_i2c_recovery` |
+| REQ-I2CM-013 | `i2c_master_apb_top`, `i2c_master_core` | `tb_i2c_recovery`, `tb_bus_timing`, `review` |
+
+## I2C slave
+
+| ID | Implementation | Test or review |
+|---|---|---|
+| REQ-I2CS-001 | `i2c_slave_core` | `tb_i2c`, `serial_uvm_tb` |
+| REQ-I2CS-002 | `i2c_slave_core` | `tb_i2c`, `serial_uvm_tb` |
+| REQ-I2CS-003 | `i2c_slave_core` | `tb_i2c`, `serial_uvm_tb`, `review` |
+| REQ-I2CS-004 | `i2c_slave_core` | `tb_i2c`, `tb_serial_edges` |
+| REQ-I2CS-005 | `i2c_slave_core` | `review` |
+| REQ-I2CS-006 | `i2c_slave_core` | `tb_i2c`, `FSM` |

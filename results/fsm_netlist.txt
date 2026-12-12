@@ -1,0 +1,8 @@
+Vivado funcsim / UNISIM / Icarus. Forced state outputs, other datapath registers idle.
+PASS uart_tx one-hot width=6 distance=2 flips=36 recovered, STATUS[23] set and cleared
+PASS uart_rx one-hot width=6 distance=2 flips=36 recovered, STATUS[23] set and cleared
+PASS spi_master_core_ext one-hot width=5 distance=2 flips=25 recovered, STATUS[23] set and cleared
+PASS spi_slave_core_ext one-hot width=2 distance=2 flips=4 recovered, STATUS[23] set and cleared
+PASS i2c_master_core one-hot width=12 distance=2 flips=144 recovered, STATUS[23] set and cleared
+PASS i2c_slave_core one-hot width=7 distance=2 flips=49 recovered, STATUS[23] set and cleared
+PASS all FSM checks

@@ -9,7 +9,8 @@
 // =============================================================================
 module uart_core #(
     parameter integer FIFO_DEPTH  = 16,
-    parameter integer SYNC_STAGES = 2
+    parameter integer SYNC_STAGES = 2,
+    parameter integer EXTENDED = 0    // 1: baud_div = {strict RX, fraction, D}
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -20,7 +21,7 @@ module uart_core #(
     input  wire        rx_fifo_flush,
     input  wire        loopback_en,
     input  wire        err_cnt_clr,
-    input  wire [15:0] baud_div,
+    input  wire [15+9*EXTENDED:0] baud_div,
     input  wire [1:0]  data_bits,
     input  wire        parity_en,
     input  wire        parity_odd,
@@ -75,16 +76,26 @@ module uart_core #(
 
     wire        tx_fsm_err;
     wire        rx_fsm_err;
-    wire        rxd_int = loopback_en ? txd : rxd;
+    // Only the external pin crosses into clk. Keep TXD and the BIT selector
+    // on timed, synchronous paths after the input synchronizer.
+    wire        rxd_sync;
+    wire        rxd_int = loopback_en ? txd : rxd_sync;
+    do254_sync_ff #(
+        .WIDTH (1), .STAGES (SYNC_STAGES), .RESET_VAL (1)
+    ) u_rxd_sync (
+        .clk (clk), .rst_n (rst_n), .din (rxd), .dout (rxd_sync)
+    );
 
     assign tx_count = {{(16 - CNT_W){1'b0}}, tx_cnt_raw};
     assign rx_count = {{(16 - CNT_W){1'b0}}, rx_cnt_raw};
 
-    uart_baud_gen u_baud (
+    wire [24:0] timing_cfg = baud_div;
+    wire check_two = timing_cfg[24] && stop_bits;
+    uart_baud_gen #(.FRACTIONAL(1)) u_baud (
         .clk      (clk),
         .rst_n    (rst_n),
-        .en       (en),
-        .baud_div (baud_div),
+        .en       (en | tx_busy), // finish the current frame on disable
+        .baud_div (timing_cfg[23:0]),
         .tick_16x (tick_16x)
     );
 
@@ -117,7 +128,7 @@ module uart_core #(
         .parity_en     (parity_en),
         .parity_odd    (parity_odd),
         .stop_bits     (stop_bits),
-        .tx_start      (~tx_empty),
+        .tx_start      (!tx_empty && !tx_fifo_flush),
         .tx_data       (tx_fifo_dout),
         .tx_pop        (tx_pop),
         .txd           (txd),
@@ -126,13 +137,13 @@ module uart_core #(
     );
 
     uart_rx #(
-        .SYNC_STAGES (SYNC_STAGES)
+        .RXD_SYNCED (1), .EXTENDED (1)
     ) u_rx (
         .clk           (clk),
         .rst_n         (rst_n),
         .en            (en),
         .tick_16x      (tick_16x),
-        .data_bits     (data_bits),
+        .data_bits     ({check_two,data_bits}),
         .parity_en     (parity_en),
         .parity_odd    (parity_odd),
         .rxd           (rxd_int),
@@ -169,23 +180,18 @@ module uart_core #(
 
     // RX idle timeout: fires when RX FIFO is non-empty without new RX data or reads
     reg [31:0] rx_idle_cnt;
-    reg        rx_to_pulse;
+    wire       count_idle = en && !rx_fifo_flush && !rx_empty &&
+                            !rx_valid && !rx_rd_en && (timeout_cycles != 32'd0);
+    wire [31:0] idle_next = rx_idle_cnt + 32'd1;
+    wire       rx_to_pulse = count_idle && (idle_next >= timeout_cycles);
 
     always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
+        if (!rst_n)
             rx_idle_cnt <= 32'd0;
-            rx_to_pulse <= 1'b0;
-        end else begin
-            rx_to_pulse <= 1'b0;
-            if (!en || rx_fifo_flush || rx_empty || rx_valid || rx_rd_en || (timeout_cycles == 32'd0)) begin
-                rx_idle_cnt <= 32'd0;
-            end else if (rx_idle_cnt >= timeout_cycles) begin
-                rx_idle_cnt <= 32'd0;
-                rx_to_pulse <= 1'b1;
-            end else begin
-                rx_idle_cnt <= rx_idle_cnt + 32'd1;
-            end
-        end
+        else if (!count_idle || rx_to_pulse)
+            rx_idle_cnt <= 32'd0;
+        else
+            rx_idle_cnt <= idle_next;
     end
 
     // Sticky W1C error flags & saturating 16-bit error counters

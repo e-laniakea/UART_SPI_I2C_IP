@@ -1,0 +1,25 @@
+SPI kind=0 old_pol=0 new_pol=0 pha=0 next_cs=0 prior_sclk=0 at_cs_sclk=0 stable_clocks=13 same_edge=0
+SPI kind=0 old_pol=0 new_pol=0 pha=0 next_cs=1 prior_sclk=0 at_cs_sclk=0 stable_clocks=13 same_edge=0
+SPI kind=0 old_pol=0 new_pol=0 pha=1 next_cs=0 prior_sclk=0 at_cs_sclk=0 stable_clocks=19 same_edge=0
+SPI kind=0 old_pol=0 new_pol=0 pha=1 next_cs=1 prior_sclk=0 at_cs_sclk=0 stable_clocks=19 same_edge=0
+SPI kind=0 old_pol=1 new_pol=1 pha=0 next_cs=0 prior_sclk=1 at_cs_sclk=1 stable_clocks=13 same_edge=0
+SPI kind=0 old_pol=1 new_pol=1 pha=0 next_cs=1 prior_sclk=1 at_cs_sclk=1 stable_clocks=13 same_edge=0
+SPI kind=0 old_pol=1 new_pol=1 pha=1 next_cs=0 prior_sclk=1 at_cs_sclk=1 stable_clocks=19 same_edge=0
+SPI kind=0 old_pol=1 new_pol=1 pha=1 next_cs=1 prior_sclk=1 at_cs_sclk=1 stable_clocks=19 same_edge=0
+SPI kind=1 old_pol=0 new_pol=1 pha=0 next_cs=0 prior_sclk=0 at_cs_sclk=1 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=0 new_pol=1 pha=0 next_cs=1 prior_sclk=0 at_cs_sclk=1 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=0 new_pol=1 pha=1 next_cs=0 prior_sclk=0 at_cs_sclk=1 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=0 new_pol=1 pha=1 next_cs=1 prior_sclk=0 at_cs_sclk=1 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=1 new_pol=0 pha=0 next_cs=0 prior_sclk=1 at_cs_sclk=0 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=1 new_pol=0 pha=0 next_cs=1 prior_sclk=1 at_cs_sclk=0 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=1 new_pol=0 pha=1 next_cs=0 prior_sclk=1 at_cs_sclk=0 stable_clocks=0 same_edge=1
+SPI kind=1 old_pol=1 new_pol=0 pha=1 next_cs=1 prior_sclk=1 at_cs_sclk=0 stable_clocks=0 same_edge=1
+SPI kind=2 old_pol=0 new_pol=1 pha=0 next_cs=0 prior_sclk=1 at_cs_sclk=1 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=0 new_pol=1 pha=0 next_cs=1 prior_sclk=1 at_cs_sclk=1 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=0 new_pol=1 pha=1 next_cs=0 prior_sclk=1 at_cs_sclk=1 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=0 new_pol=1 pha=1 next_cs=1 prior_sclk=1 at_cs_sclk=1 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=1 new_pol=0 pha=0 next_cs=0 prior_sclk=0 at_cs_sclk=0 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=1 new_pol=0 pha=0 next_cs=1 prior_sclk=0 at_cs_sclk=0 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=1 new_pol=0 pha=1 next_cs=0 prior_sclk=0 at_cs_sclk=0 stable_clocks=3 same_edge=0
+SPI kind=2 old_pol=1 new_pol=0 pha=1 next_cs=1 prior_sclk=0 at_cs_sclk=0 stable_clocks=3 same_edge=0
+DONE SPI

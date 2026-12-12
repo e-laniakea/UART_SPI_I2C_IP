@@ -24,16 +24,16 @@ module uart_tx (
     output wire       busy,
     output reg        fsm_err_pulse
 );
-    localparam [2:0] ST_IDLE   = 3'd0;
-    localparam [2:0] ST_START  = 3'd1;
-    localparam [2:0] ST_DATA   = 3'd2;
-    localparam [2:0] ST_PARITY = 3'd3;
-    localparam [2:0] ST_STOP1  = 3'd4;
-    localparam [2:0] ST_STOP2  = 3'd5;
-    // States 3'd6 and 3'd7 intentionally unused for SEU detection
+    localparam [5:0] ST_IDLE        = 6'b000001;
+    localparam [5:0] ST_START       = 6'b000010;
+    localparam [5:0] ST_DATA        = 6'b000100;
+    localparam [5:0] ST_PARITY      = 6'b001000;
+    localparam [5:0] ST_STOP1       = 6'b010000;
+    localparam [5:0] ST_STOP2       = 6'b100000;
 
-    (* fsm_safe_state = "default_state" *)
-    reg [2:0] state;
+    // Explicit distance-two encoding. The default branch flags and recovers.
+    (* fsm_encoding = "none", keep = "true", dont_touch = "yes" *)
+    reg [5:0] state;
     reg [3:0] os_cnt;
     reg [2:0] bit_cnt;
     reg [2:0] bit_limit;
@@ -43,6 +43,9 @@ module uart_tx (
     reg       cfg_stop2;
 
     assign busy = (state != ST_IDLE);
+    wire last_stop = (os_cnt == 4'd15) &&
+                     ((state == ST_STOP2) || ((state == ST_STOP1) && !cfg_stop2));
+    wire load_frame = en && tx_start && tick_16x && ((state == ST_IDLE) || last_stop);
 
     function [2:0] calc_bit_limit;
         input [1:0] db;
@@ -94,16 +97,6 @@ module uart_tx (
                     txd     <= 1'b1;
                     os_cnt  <= 4'd0;
                     bit_cnt <= 3'd0;
-                    if (en && tx_start && tick_16x) begin
-                        shift_reg  <= tx_data;
-                        bit_limit  <= calc_bit_limit(data_bits);
-                        parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
-                        cfg_par_en <= parity_en;
-                        cfg_stop2  <= stop_bits;
-                        tx_pop     <= 1'b1;
-                        txd        <= 1'b0; // Aligned to tick_16x edge
-                        state      <= ST_START;
-                    end
                 end
 
                 ST_START: begin
@@ -157,48 +150,12 @@ module uart_tx (
                     end
                 end
 
-                ST_STOP1: begin
+                ST_STOP1, ST_STOP2: begin
                     txd <= 1'b1;
                     if (tick_16x) begin
                         if (os_cnt == 4'd15) begin
                             os_cnt <= 4'd0;
-                            if (cfg_stop2) begin
-                                state <= ST_STOP2;
-                            end else if (en && tx_start) begin
-                                shift_reg  <= tx_data;
-                                bit_limit  <= calc_bit_limit(data_bits);
-                                parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
-                                cfg_par_en <= parity_en;
-                                cfg_stop2  <= stop_bits;
-                                tx_pop     <= 1'b1;
-                                txd        <= 1'b0;
-                                state      <= ST_START;
-                            end else begin
-                                state <= ST_IDLE;
-                            end
-                        end else begin
-                            os_cnt <= os_cnt + 4'd1;
-                        end
-                    end
-                end
-
-                ST_STOP2: begin
-                    txd <= 1'b1;
-                    if (tick_16x) begin
-                        if (os_cnt == 4'd15) begin
-                            os_cnt <= 4'd0;
-                            if (en && tx_start) begin
-                                shift_reg  <= tx_data;
-                                bit_limit  <= calc_bit_limit(data_bits);
-                                parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
-                                cfg_par_en <= parity_en;
-                                cfg_stop2  <= stop_bits;
-                                tx_pop     <= 1'b1;
-                                txd        <= 1'b0;
-                                state      <= ST_START;
-                            end else begin
-                                state <= ST_IDLE;
-                            end
+                            state  <= last_stop ? ST_IDLE : ST_STOP2;
                         end else begin
                             os_cnt <= os_cnt + 4'd1;
                         end
@@ -213,6 +170,18 @@ module uart_tx (
                     fsm_err_pulse <= 1'b1;
                 end
             endcase
+
+            // Initial and back-to-back frames share the same load edge.
+            if (load_frame) begin
+                shift_reg  <= tx_data;
+                bit_limit  <= calc_bit_limit(data_bits);
+                parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
+                cfg_par_en <= parity_en;
+                cfg_stop2  <= stop_bits;
+                tx_pop     <= 1'b1;
+                txd        <= 1'b0;
+                state      <= ST_START;
+            end
         end
     end
 

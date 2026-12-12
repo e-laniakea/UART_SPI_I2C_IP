@@ -247,7 +247,7 @@ package serial_uvm_pkg;
                 i2c_w_q.size() != 0 || i2c_r_q.size() != 0)
                 `uvm_error("SB", $sformatf("Leftover expected bytes: uart=%0d spim=%0d spis=%0d i2cw=%0d i2cr=%0d",
                     uart_q.size(), spim_q.size(), spis_q.size(), i2c_w_q.size(), i2c_r_q.size()))
-            `uvm_info("SB_SUMMARY", $sformatf("Verified %0d subsystem transactions with 0 mismatches", verified_txns), UVM_LOW)
+            `uvm_info("SB_SUMMARY", $sformatf("Verified %0d subsystem transactions", verified_txns), UVM_LOW)
         endfunction
     endclass
 
@@ -269,6 +269,11 @@ package serial_uvm_pkg;
             cp_rw: coverpoint cov_wr {
                 bins rd = {0};
                 bins wr = {1};
+            }
+            cp_irq: coverpoint cov_irq {
+                bins none = {0};
+                bins all_slots = {31};
+                bins partial = {[1:30]};
             }
             cx_slot_rw: cross cp_slot, cp_rw {
                 ignore_bins unmap_wr = binsof(cp_slot.unmap) && binsof(cp_rw.wr);
@@ -464,8 +469,15 @@ package serial_uvm_pkg;
             seq.start(env.agt.sqr);
 
             repeat (10) @(posedge vif.clk);
-            `uvm_info("PASS", "serial_subsys_test PASSED", UVM_LOW)
             phase.drop_objection(this);
         endtask
+
+        function void final_phase(uvm_phase phase);
+            uvm_report_server srv;
+            srv = uvm_report_server::get_server();
+            if (srv.get_severity_count(UVM_ERROR) == 0 &&
+                srv.get_severity_count(UVM_FATAL) == 0 && env.sb.verified_txns > 0)
+                `uvm_info("PASS", "serial_subsys_test PASSED", UVM_LOW)
+        endfunction
     endclass
 endpackage

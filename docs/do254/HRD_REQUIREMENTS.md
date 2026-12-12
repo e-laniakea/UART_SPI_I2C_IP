@@ -1,72 +1,97 @@
-# Hardware Requirements Document (HRD)
+# Hardware requirements (HRD)
 
-`UART_SPI_I2C_IP` — DO-254 Oriented Serial Peripheral IP Library (Target DAL-A / DAL-B)
+## Additional checks, 2026-12-12
 
-## 1. Common Platform Requirements (`REQ-COM`)
+**UART-RX-START** · `uart_rx` rejects a false start after two high votes at count 7 or 8 and accepts a subsequent falling edge. Check payload, depth, flags and counters.
 
-| Req ID | Requirement Description | Verification Method |
-|---|---|---|
-| REQ-COM-001 | Each APB3 IP top shall use an asynchronous-assert, synchronous-deassert reset synchronizer (`do254_rst_sync`, `STAGES >= 2`) asserting `rst_busy` during reset release and gating bus writes while busy. | Simulation, Code Review |
-| REQ-COM-002 | All asynchronous external serial inputs (`uart_rx`, SPI slave `cs_n`/`sclk`/`mosi`, SPI master `miso`, I2C `scl_i`/`sda_i`) shall pass through multi-stage synchronizers (`do254_sync_ff`, `STAGES >= 2`, `ASYNC_REG = TRUE`, `SHREG_EXTRACT = NO`). | Synth Netlist & Simulation |
-| REQ-COM-003 | I2C physical inputs shall pass through a synchronous digital consensus glitch filter (`do254_glitch_filter`) rejecting short spikes. | Fault Injection (`tb_i2c`) |
-| REQ-COM-004 | TX/RX buffering shall use synchronous single-clock FIFOs (`do254_sync_fifo`) providing full, empty, almost_full, almost_empty, live count, synchronous flush, and overflow/underflow pulses. | Unit & UVM Simulation |
-| REQ-COM-005 | All peripherals shall expose a uniform AMBA APB3 slave register interface (`0x00..0x2C`, plus `0x000..0x4FF` subsystem decode), zero-wait `pready = 1`, `pslverr = 1` on unmapped offsets/slots, and zero inferred latches. | Unit, UVM & Vivado Synth |
-| REQ-COM-006 | All sticky error flags shall be readable in `STATUS[23:16]` and clearable via write-1-to-clear (`ERR_CLR` `0x10`). | Fault Injection Suites |
-| REQ-COM-007 | All finite state machines shall reserve unused encodings and implement a hardware `default` safe transition to `IDLE` while asserting a sticky `fsm_err` fault bit. | SEU Fault Injection |
+**I2C-M-SYNC** · `i2c_master_core` samples at the end of the shared high phase and follows a joint repeated START. The losing controller releases SCL/SDA without an extra STOP. Exercise address, payload and read-response arbitration.
 
-## 2. UART IP Requirements (`REQ-UART-001..010`)
+See [UVM stimuli](../../tb/rev4/traces.sv) and [reproduction and evidence](../../demo/rev4/README.md). Ports and register definitions are unchanged.
 
-| Req ID | Requirement Description | Verification Method |
-|---|---|---|
-| REQ-UART-001 | `uart_baud_gen` shall derive a single-cycle `16x` oversampling tick (`tick_16x`) from a 16-bit `baud_div` without derived or gated clocks. | Unit (`tb_uart`), Lint |
-| REQ-UART-002 | `uart_tx` shall support configurable 5/6/7/8 data bits, none/even/odd parity, and 1 or 2 stop bits with registered `txd` idling high. | Unit (`tb_uart`) |
-| REQ-UART-003 | `uart_rx` shall perform 16x oversampling with 3-sample majority vote at mid-bit and reject false start pulses shorter than half a bit period. | Unit & Glitch Injection (`tb_uart`) |
-| REQ-UART-004 | `uart_rx` shall detect parity error, framing error, and line break (`zero_acc == 0` at invalid stop) cleanly without hanging reception. | Fault Injection (`tb_uart`) |
-| REQ-UART-005 | `uart_core` shall integrate 16-entry synchronous FWFT TX and RX FIFOs sustaining zero-drop 16-byte back-to-back transfers. | Unit & UVM (`serial_uvm_tb`) |
-| REQ-UART-006 | `uart_core` shall provide internal Built-In Self-Test (BIT) loopback (`CTRL[3]`) muxing `txd` directly into RX. | Unit (`tb_uart`) |
-| REQ-UART-007 | `uart_core` shall monitor RX FIFO idle timeout (`TIMEOUT` `0x2C`) when non-empty. | RTL & Code Review |
-| REQ-UART-008 | `uart_core` shall accumulate saturating 16-bit `parity_err_cnt` and `frame_err_cnt` counters clearable via `CTRL[4]`. | Fault Injection (`tb_uart`) |
-| REQ-UART-009 | All UART FSMs (`uart_tx`, `uart_rx`) shall recover cleanly to `ST_IDLE` on illegal state injection and latch sticky `fsm_err` (`STATUS[23]`). | SEU Force (`tb_uart`) |
-| REQ-UART-010 | `uart_apb_top` shall generate maskable interrupts (`IRQ_EN`/`IRQ_STAT`) for TX/RX FIFO watermarks and sticky error conditions. | Unit & UVM (`serial_uvm_tb`) |
+[中文版](HRD_REQUIREMENTS_CN.md) · [Design and registers](HDD_ARCHITECTURE.md) · [Traceability](HRVM_TRACEABILITY.md)
 
-## 3. SPI Master & Slave IP Requirements (`REQ-SPIM-001..009`, `REQ-SPIS-001..006`)
+The matrix maps each retained requirement ID to implementation, tests and review scope. Additional IDs cover UART disable, SPI timeouts, I2C command validation and explicit recovery. These engineering requirements do not establish airworthiness certification.
 
-| Req ID | Requirement Description | Verification Method |
-|---|---|---|
-| REQ-SPIM-001 | `spi_master_core` shall support all four SPI clock modes `(CPOL, CPHA) = (0,0), (0,1), (1,0), (1,1)`. | Unit (`tb_spi`) |
-| REQ-SPIM-002 | `spi_master_core` shall support programmable 16-bit clock division (`sclk_div`) with glitch-free registered `spi_sclk`. | Unit (`tb_spi`) |
-| REQ-SPIM-003 | `spi_master_core` shall support configurable `DATA_WIDTH` (`8`/`16`/`32`) and MSB-first / LSB-first serialization. | Unit (`tb_spi`), Lint |
-| REQ-SPIM-004 | `spi_master_core` shall support `1..8` chip-select outputs (`spi_cs_n`) selectable via `CFG[21:19]`. | Unit (`tb_spi`) |
-| REQ-SPIM-005 | `spi_master_core` shall support continuous multi-word burst framing with `CS_n` held active (`cs_hold`, `CTRL[5]`). | Unit (`tb_spi`), UVM |
-| REQ-SPIM-006 | `spi_master_core` shall integrate TX/RX synchronous FWFT FIFOs with overflow/underflow flags and `rx_ovf_cnt`. | Unit & UVM (`serial_uvm_tb`) |
-| REQ-SPIM-007 | `spi_master_core` shall provide internal BIT loopback (`CTRL[3]`) routing `spi_mosi` to RX. | Unit (`tb_spi`) |
-| REQ-SPIM-008 | `spi_master_core` FSM shall recover safely to `ST_IDLE`, release `spi_cs_n` high, and latch `fsm_err` on illegal state injection. | SEU Force (`tb_spi`) |
-| REQ-SPIM-009 | `spi_master_apb_top` shall provide maskable interrupts for FIFO watermarks, idle, and error events. | Unit (`tb_spi`), UVM |
-| REQ-SPIS-001 | `spi_slave_core` shall operate 100% synchronously on `clk` (no derived SCLK clock domain) after 2-FF synchronization of `cs_n`, `sclk`, `mosi`. | Lint, Vivado Synth, Unit |
-| REQ-SPIS-002 | `spi_slave_core` shall support all four `(CPOL, CPHA)` modes and MSB/LSB-first bit ordering. | Unit (`tb_spi`), UVM |
-| REQ-SPIS-003 | `spi_slave_core` shall drive `spi_miso_o` and tri-state enable `spi_miso_oe_n` active only when enabled and `cs_n_sync == 0`. | Unit (`tb_spi`), UVM |
-| REQ-SPIS-004 | `spi_slave_core` shall transmit `idle_fill` on TX FIFO empty and latch `tx_underrun` + increment `tx_udf_cnt`. | Fault Injection (`tb_spi`) |
-| REQ-SPIS-005 | `spi_slave_core` shall recover cleanly and latch `abort` (`STATUS[20]`) if `cs_n` deasserts mid-word. | Fault Injection (`tb_spi`) |
-| REQ-SPIS-006 | `spi_slave_core` FSM shall recover safely to `ST_IDLE` and latch `fsm_err` on illegal state injection. | SEU Force (`tb_spi`) |
+## Common platform
 
-## 4. I2C Master & Slave IP Requirements (`REQ-I2CM-001..011`, `REQ-I2CS-001..006`)
+| ID | Requirement |
+|---|---|
+| REQ-COM-001 | Synchronize reset release by default. Share one bridge inside the subsystem. With bypass selected, the caller supplies synchronous release. |
+| REQ-COM-002 | Synchronize asynchronous serial data and control inputs with at least two ASYNC_REG stages before sequential protocol processing. Keep internal loopback paths timed. |
+| REQ-COM-003 | Reject short I2C spikes by requiring consecutive equal samples and registering the consensus. |
+| REQ-COM-004 | Provide single-clock FWFT queues with count, full and empty flags, thresholds, flush priority and rejected-access pulses. Honor pre-edge full and empty on concurrent requests. |
+| REQ-COM-005 | Provide offsets `0x00..0x2C` in five APB3 slots. Stall a selected device during local reset and commit only a ready access. Allow zero-wait transfers after reset, signal invalid words or slots and avoid latches. |
+| REQ-COM-006 | Expose sticky errors at `STATUS[23:16]`. Clear individual flags with low-byte W1C at `0x10`. Preserve simultaneous new events. |
+| REQ-COM-007 | Use six explicit one-hot protocol FSMs. When the illegal-state branch executes, return to idle and flag `STATUS[23]`. |
 
-| Req ID | Requirement Description | Verification Method |
-|---|---|---|
-| REQ-I2CM-001 | `i2c_master_core` shall expose split open-drain I/O (`scl_i/o/oe_n`, `sda_i/o/oe_n`) with zero internal `inout` ports. | Unit (`tb_i2c`), Synth |
-| REQ-I2CM-002 | `i2c_master_core` shall filter `scl_i`/`sda_i` via 2-FF sync + 3-stage consensus glitch filter. | Fault Injection (`tb_i2c`) |
-| REQ-I2CM-003 | `i2c_master_core` shall support Standard (100 kHz), Fast (400 kHz), and Fm+ (1 MHz) speeds via `prescale`. | Unit (`tb_i2c`), UVM |
-| REQ-I2CM-004 | Command-tagged TX FIFO shall execute START, WRITE, READ (ACK/NACK), and STOP primitives. | Unit (`tb_i2c`), UVM |
-| REQ-I2CM-005 | `i2c_master_core` shall execute Repeated-START (ReSTART) multi-byte write-then-read sequences without releasing the bus. | Unit (`tb_i2c`), UVM |
-| REQ-I2CM-006 | `i2c_master_core` shall pause SCL phase progression when slave holds SCL low (clock stretching). | Unit (`tb_i2c`) |
-| REQ-I2CM-007 | `i2c_master_core` shall detect NACK on slave address/data, increment `nack_err_cnt`, and issue STOP when `stop_on_nack == 1`. | Fault Injection (`tb_i2c`) |
-| REQ-I2CM-008 | `i2c_master_core` shall detect multi-master arbitration loss (`arb_lost`) and release `scl_oe_n`/`sda_oe_n`. | Fault Injection (`tb_i2c`) |
-| REQ-I2CM-009 | `i2c_master_core` shall abort and release bus lines when SCL remains low longer than `timeout_cycles`, latching `bus_timeout`. | Fault Injection (`tb_i2c`) |
-| REQ-I2CM-010 | `i2c_master_core` shall detect external bus activity (`bus_active`) and defer initial START until idle. | RTL & Unit (`tb_i2c`) |
-| REQ-I2CM-011 | `i2c_master_core` FSM shall recover safely to `ST_IDLE`, release open-drain pins, and latch `fsm_err` on illegal state injection. | SEU Force (`tb_i2c`) |
-| REQ-I2CS-001 | `i2c_slave_core` shall filter `scl_i`/`sda_i` and detect START, ReSTART, and STOP synchronously on `clk`. | Unit (`tb_i2c`), UVM |
-| REQ-I2CS-002 | `i2c_slave_core` shall decode a programmable 7-bit address (`CFG[6:0]`) and ACK matching transfers. | Unit (`tb_i2c`), UVM |
-| REQ-I2CS-003 | `i2c_slave_core` shall buffer RX/TX payloads via TX/RX FIFOs across multi-byte write/read bursts and ReSTART transitions. | Unit (`tb_i2c`), UVM |
-| REQ-I2CS-004 | `i2c_slave_core` shall optionally hold `scl_oe_n = 0` (clock stretching) when TX FIFO is empty on read until TX is loaded. | Unit (`tb_i2c`) |
-| REQ-I2CS-005 | `i2c_slave_core` shall abort stretch wait after `timeout_cycles`, latching `bus_timeout` and `tx_underrun`. | RTL & Code Review |
-| REQ-I2CS-006 | `i2c_slave_core` FSM shall recover safely to `ST_IDLE`, release SCL/SDA, and latch `fsm_err` on illegal state injection. | SEU Force (`tb_i2c`) |
+## UART
+
+| ID | Requirement |
+|---|---|
+| REQ-UART-001 | Generate a 16× clock enable using a 16-bit integer and an optional 8-bit fraction. Preserve integer division for F=0 and use no derived clock. |
+| REQ-UART-002 | Transmit 5–8 data bits, optional even or odd parity and one or two stop bits. Idle TXD high. |
+| REQ-UART-003 | Use three mid-bit samples at 16× oversampling. Reject starts with a high majority. |
+| REQ-UART-004 | Report parity, framing and break errors. Wait for high after a low first stop. In optional strict two-stop mode, discard a frame missing the second stop, flag a framing error and retain a candidate next start. |
+| REQ-UART-005 | Buffer a 16-byte back-to-back burst with default 16-entry TX and RX FIFOs. |
+| REQ-UART-006 | Select internal TXD loopback after the external synchronizer with `CTRL[3]`. |
+| REQ-UART-007 | Count consecutive enabled, nonempty RX idle cycles. Raise `STATUS[22]` and raw IRQ bit 6 at a nonzero timeout threshold. |
+| REQ-UART-008 | Provide 16-bit saturating parity and frame error counters, cleared by `CTRL[4]`. |
+| REQ-UART-009 | Report TX or RX illegal-state recovery through the UART FSM error bit. |
+| REQ-UART-010 | Mask FIFO, timeout and error interrupts with `IRQ_EN` and expose raw and masked status. |
+| REQ-UART-011 | Capture frame format per frame. On disable, finish the current transmission, keep queued bytes and stop receiving. |
+
+## SPI master
+
+| ID | Requirement |
+|---|---|
+| REQ-SPIM-001 | Support all four CPOL/CPHA combinations. |
+| REQ-SPIM-002 | Register SCLK. For external MISO use at least `SYNC_STAGES + 1` clocks per half-cycle. Preserve the programmed divider in loopback. |
+| REQ-SPIM-003 | Support 8, 16 and 32-bit configurations and either bit order. |
+| REQ-SPIM-004 | Support one to eight CS outputs. Out-of-range selection shall retain the word, release all targets and flag `STATUS[22]`. |
+| REQ-SPIM-005 | Support held-CS bursts for the same target. Release CS before changing targets. After a change of polarity, stabilize SCLK at least one system clock before asserting a new CS. |
+| REQ-SPIM-006 | Buffer TX and RX, report overflow or underflow and count RX overflow. |
+| REQ-SPIM-007 | Route MOSI internally to RX when `CTRL[3]` is set. |
+| REQ-SPIM-008 | Release CS and signal the FSM error on illegal-state recovery. |
+| REQ-SPIM-009 | Provide maskable FIFO, idle and error interrupts. |
+| REQ-SPIM-010 | With APB timeout enabled, limit the entire CS assertion. On expiry release CS, set `STATUS[21]` and discard incomplete RX data. |
+
+## SPI slave
+
+| ID | Requirement |
+|---|---|
+| REQ-SPIS-001 | Detect synchronized CS and SCLK edges on `clk` and sample synchronized MOSI. |
+| REQ-SPIS-002 | Support all four modes and both bit orders. |
+| REQ-SPIS-003 | Drive MISO only during an active enabled selection. Raw CS high must disable the output promptly. |
+| REQ-SPIS-004 | Send idle fill on empty TX and flag and count underrun. |
+| REQ-SPIS-005 | Flag a mid-word deselection in `STATUS[20]` and discard the incomplete word. |
+| REQ-SPIS-006 | Return to idle and signal the FSM error on illegal-state recovery. |
+| REQ-SPIS-007 | On enabled CS timeout release MISO, set `STATUS[21]` and require deselection before rearming. |
+
+## I2C master
+
+| ID | Requirement |
+|---|---|
+| REQ-I2CM-001 | Use split open-drain inputs, constant-low data outputs and active-low enables. |
+| REQ-I2CM-002 | Use two synchronizer stages and three consensus samples by default on SCL and SDA. |
+| REQ-I2CM-003 | At 50 MHz with default filters and ideal lines, provide nominal 100 kHz, 400 kHz and 1 MHz presets. |
+| REQ-I2CM-004 | Execute queued START, WRITE, READ with ACK/NACK and STOP commands. |
+| REQ-I2CM-005 | Support repeated START between write and read operations without releasing the transaction. |
+| REQ-I2CM-006 | Wait for observed SCL high during clock stretching. |
+| REQ-I2CM-007 | Flag and count NACK. When configured, issue STOP and discard queued continuations of the failed transfer. |
+| REQ-I2CM-008 | On arbitration loss release both lines and flag the event. Include a NACK overridden by a peer ACK in the read response bit. Do not issue STOP on loss. |
+| REQ-I2CM-009 | Bound blocked waits with a nonzero timeout. Count one missing-command timeout even if the cleanup STOP also stalls. |
+| REQ-I2CM-010 | Track external transactions and defer the initial START while another controller owns the bus. |
+| REQ-I2CM-011 | Release the open-drain lines and signal the FSM error on illegal-state recovery. |
+| REQ-I2CM-012 | Flag malformed or orphan commands in `STATUS[19]`. Disable shall release both lines, including during stretch. |
+| REQ-I2CM-013 | Allow explicit clear with `TX_DATA=0x2000` or gated `CTRL[6]`. Refuse clocking when SCL is low or a peer owns the bus. Attempt at most nine recovery clocks and generate STOP if SDA releases. |
+
+## I2C slave
+
+| ID | Requirement |
+|---|---|
+| REQ-I2CS-001 | Detect START, repeated START and STOP on synchronized, filtered inputs. |
+| REQ-I2CS-002 | Match and acknowledge the programmed 7-bit address. |
+| REQ-I2CS-003 | Buffer multi-byte reads and writes across repeated START. ACK a received data byte only if accepted into the RX FIFO. |
+| REQ-I2CS-004 | Optionally stretch SCL when TX is empty and establish the first data bit before releasing SCL. |
+| REQ-I2CS-005 | On stretch timeout release both lines and flag timeout and TX underrun. |
+| REQ-I2CS-006 | Release the open-drain lines and signal the FSM error on illegal-state recovery. |

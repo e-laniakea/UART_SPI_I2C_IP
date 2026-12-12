@@ -13,6 +13,14 @@ $targets = Get-ChildItem -Recurse -File | Where-Object {
 $hits = @()
 foreach ($f in $targets) {
     $m = Select-String -Path $f.FullName -Pattern $forbidden -CaseSensitive:$false
+    if ($m -and $f.Extension -eq '.csv') {
+        # Decimal observations, generated UART IDs, 32-bit data and SHA-256
+        # can contain numeric substrings of the forbidden identifiers.
+        $m = $m | Where-Object {
+            $line = $_.Line -replace '(?<![\w-])(?:UART-\d{3}|\d+|[0-9a-f]{8}|[0-9a-f]{64})(?![\w-])', ' '
+            $line -match $forbidden
+        }
+    }
     if ($m) { $hits += $m }
 }
 if ($hits.Count -gt 0) {

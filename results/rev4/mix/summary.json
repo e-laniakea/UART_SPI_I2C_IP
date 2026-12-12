@@ -1,0 +1,30 @@
+{
+  "time": "2026-12-12T21:09:01.054302+08:00",
+  "mode": "mix",
+  "before": false,
+  "sources": {
+    "rtl/common/do254_glitch_filter.v": "3a19a1c4820e13c66eca52f555d622b22c515f93bcb86e5d7222f6d8734f87c1",
+    "rtl/common/do254_rst_sync.v": "65c6b074686ea66b8e1afc46147fa4b1be66b15a896cca132d6399049e627e07",
+    "rtl/common/do254_sync_ff.v": "658d8442e55888134af160f7b352178e913d06dd9b25c61a6bd6d81776373f0f",
+    "rtl/common/do254_sync_fifo.v": "8866c333e36c636875e96bea1195f4bc395e12bd6d4679fb255ce22e8b925af3",
+    "rtl/common/serial_apb_regs.v": "34f7dbb68d7b628eef4e2be21e4b4754bc801d6fff5495804308950a5a0eac92",
+    "rtl/i2c/i2c_master_apb_top.v": "79d7fc4c31797a4c41cb9a4577023e777088ddefa34defb6d8da7baee22d3534",
+    "rtl/i2c/i2c_master_core.v": "a29969a1394d698b1942bea89d0c6647f016a9a2c2d149eee95029ba3e124f37",
+    "rtl/i2c/i2c_slave_apb_top.v": "a4f5115ff4f3cc9b7aa08789d57d89d89fcd33713201d1fa35c7aad07515c5a3",
+    "rtl/i2c/i2c_slave_core.v": "3cb78fd81d553c84860f65a3639b0aa763f659b4d998ad1740aec75a048f8583",
+    "tb/rev4/mix_device.v": "31a2436ed31877d599961acb32134abec1f4c97c75b4c5c8914d9a40567cf853",
+    "tb/rev4/traces.sv": "d91e94c02784e6bd39b9272be1ba66a39b5c9f3d629167434d8a70b3e2eb99ba",
+    "tb/rev4/async_tasks.svh": "301ef756ee5396c24ffa144cc1ef50ef2892a250bc7c46e15f20db18296a2751",
+    "scripts/run_serial_traces.py": "90cd7dd5c68e8b1b3fcd25221d51a5521b46bc03ca9d6f90a0c654888009b458"
+  },
+  "errors": 0,
+  "files": {
+    "cases.csv": "8b4469d8f320c79dda69c452c2766178114b8d718f067453be50e8dc25caef04",
+    "simulation.log": "48db92968ce4609a9a8cc7001904f819dd13a9018a2d4629a193dddffb5935e6",
+    "compile.log": "444b03f7ac09056c64e7bc8bd40fa61edb6bd656857bca6439168a01201d7a91",
+    "bins.txt": "6dde18b0e31c4198cfef8cc373912664d0bc765d8f7d36d7816eb56aac4c73b1",
+    "events.txt": "841c7736625945c13edcfc9e27c011102f5232fe1d1e7f7b64bc44e271393a9a"
+  },
+  "cycles": 520476,
+  "count": 100
+}

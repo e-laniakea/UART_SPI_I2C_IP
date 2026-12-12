@@ -1,0 +1,10 @@
+set_property -dict {PACKAGE_PIN E13 IOSTANDARD LVCMOS33 PULLUP TRUE} [get_ports uart2_rxd]
+set_property -dict {PACKAGE_PIN D16 IOSTANDARD LVCMOS33} [get_ports uart2_txd]
+set_property -dict {PACKAGE_PIN F13 IOSTANDARD LVCMOS33} [get_ports iic_scl]
+set_property -dict {PACKAGE_PIN A19 IOSTANDARD LVCMOS33} [get_ports iic_sda]
+set_property -dict {PACKAGE_PIN T19 IOSTANDARD LVCMOS33 PULLUP TRUE} [get_ports flash_cs_n]
+set_property -dict {PACKAGE_PIN P22 IOSTANDARD LVCMOS33} [get_ports flash_mosi]
+set_property -dict {PACKAGE_PIN R22 IOSTANDARD LVCMOS33} [get_ports flash_miso]
+# Asynchronous serial inputs, sampled by the IP synchronizers.
+set_false_path -from [get_ports {uart2_rxd iic_scl iic_sda flash_miso}]
+set_max_delay 18.0 -to [get_ports {uart2_txd iic_scl iic_sda flash_cs_n flash_mosi}]

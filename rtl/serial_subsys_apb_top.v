@@ -70,6 +70,18 @@ module serial_subsys_apb_top #(
     output wire                    i2c_s_sda_o,
     output wire                    i2c_s_sda_oe_n
 );
+    // One release edge for every peripheral on this clock.
+    wire local_rst_n;
+    generate
+        if (RESET_SYNC_EN != 0) begin : G_RST_SYNC
+            do254_rst_sync #(.STAGES(SYNC_STAGES)) u_rst_sync (
+                .clk(clk), .async_rst_n(rst_n), .sync_rst_n(local_rst_n), .rst_busy()
+            );
+        end else begin : G_DIRECT
+            assign local_rst_n = rst_n;
+        end
+    endgenerate
+
     wire [3:0] slot = paddr[11:8];
 
     wire psel_uart  = psel && (slot == 4'h0);
@@ -85,10 +97,10 @@ module serial_subsys_apb_top #(
     uart_apb_top #(
         .FIFO_DEPTH    (FIFO_DEPTH),
         .SYNC_STAGES   (SYNC_STAGES),
-        .RESET_SYNC_EN (RESET_SYNC_EN)
+        .RESET_SYNC_EN (0)
     ) u_uart (
         .clk     (clk),
-        .rst_n   (rst_n),
+        .rst_n   (local_rst_n),
         .psel    (psel_uart),
         .penable (penable),
         .pwrite  (pwrite),
@@ -107,10 +119,10 @@ module serial_subsys_apb_top #(
         .FIFO_DEPTH    (FIFO_DEPTH),
         .NUM_CS        (SPI_NUM_CS),
         .SYNC_STAGES   (SYNC_STAGES),
-        .RESET_SYNC_EN (RESET_SYNC_EN)
+        .RESET_SYNC_EN (0)
     ) u_spi_master (
         .clk      (clk),
-        .rst_n    (rst_n),
+        .rst_n    (local_rst_n),
         .psel     (psel_spim),
         .penable  (penable),
         .pwrite   (pwrite),
@@ -130,10 +142,10 @@ module serial_subsys_apb_top #(
         .DATA_WIDTH    (SPI_DATA_WIDTH),
         .FIFO_DEPTH    (FIFO_DEPTH),
         .SYNC_STAGES   (SYNC_STAGES),
-        .RESET_SYNC_EN (RESET_SYNC_EN)
+        .RESET_SYNC_EN (0)
     ) u_spi_slave (
         .clk           (clk),
-        .rst_n         (rst_n),
+        .rst_n         (local_rst_n),
         .psel          (psel_spis),
         .penable       (penable),
         .pwrite        (pwrite),
@@ -154,10 +166,10 @@ module serial_subsys_apb_top #(
         .FIFO_DEPTH    (FIFO_DEPTH),
         .SYNC_STAGES   (SYNC_STAGES),
         .FILTER_STAGES (FILTER_STAGES),
-        .RESET_SYNC_EN (RESET_SYNC_EN)
+        .RESET_SYNC_EN (0)
     ) u_i2c_master (
         .clk      (clk),
-        .rst_n    (rst_n),
+        .rst_n    (local_rst_n),
         .psel     (psel_i2cm),
         .penable  (penable),
         .pwrite   (pwrite),
@@ -179,10 +191,10 @@ module serial_subsys_apb_top #(
         .FIFO_DEPTH    (FIFO_DEPTH),
         .SYNC_STAGES   (SYNC_STAGES),
         .FILTER_STAGES (FILTER_STAGES),
-        .RESET_SYNC_EN (RESET_SYNC_EN)
+        .RESET_SYNC_EN (0)
     ) u_i2c_slave (
         .clk      (clk),
-        .rst_n    (rst_n),
+        .rst_n    (local_rst_n),
         .psel     (psel_i2cs),
         .penable  (penable),
         .pwrite   (pwrite),

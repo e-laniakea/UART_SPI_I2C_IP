@@ -1,0 +1,1063 @@
+
+$ vcover report -cvg -details uart_matrix_tb.ucdb
+Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
+Start time: 21:09:27 on Dec 12,2026
+vcover report -cvg -details uart_matrix_tb.ucdb
+COVERGROUP COVERAGE:
+-----------------------------------------------------------------------------------------------
+Covergroup                                             Metric       Goal    Status
+
+-----------------------------------------------------------------------------------------------
+ TYPE /uart_matrix_pkg/uart_matrix_scoreboard/formats
+                                                       100.0%        100    Covered
+    covered/total bins:                                   259        259
+    missing/total bins:                                     0        259
+    % Hit:                                             100.0%        100
+    Coverpoint formats::wd                             100.0%        100    Covered
+        covered/total bins:                                 4          4
+        missing/total bins:                                 0          4
+        % Hit:                                         100.0%        100
+        bin widths[5]                                      60          1    Covered
+        bin widths[6]                                      60          1    Covered
+        bin widths[7]                                      60          1    Covered
+        bin widths[8]                                      60          1    Covered
+    Coverpoint formats::pa                             100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin modes[0]                                       80          1    Covered
+        bin modes[1]                                       80          1    Covered
+        bin modes[2]                                       80          1    Covered
+    Coverpoint formats::st                             100.0%        100    Covered
+        covered/total bins:                                 2          2
+        missing/total bins:                                 0          2
+        % Hit:                                         100.0%        100
+        bin counts[1]                                     120          1    Covered
+        bin counts[2]                                     120          1    Covered
+    Coverpoint formats::br                             100.0%        100    Covered
+        covered/total bins:                                10         10
+        missing/total bins:                                 0         10
+        % Hit:                                         100.0%        100
+        bin rates[0]                                       24          1    Covered
+        bin rates[1]                                       24          1    Covered
+        bin rates[2]                                       24          1    Covered
+        bin rates[3]                                       24          1    Covered
+        bin rates[4]                                       24          1    Covered
+        bin rates[5]                                       24          1    Covered
+        bin rates[6]                                       24          1    Covered
+        bin rates[7]                                       24          1    Covered
+        bin rates[8]                                       24          1    Covered
+        bin rates[9]                                       24          1    Covered
+    Cross formats::all_formats                         100.0%        100    Covered
+        covered/total bins:                               240        240
+        missing/total bins:                                 0        240
+        % Hit:                                         100.0%        100
+        bin <widths[5],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+ CLASS uart_matrix_scoreboard
+ Covergroup instance \/uart_matrix_pkg::uart_matrix_scoreboard::formats
+                                                       100.0%        100    Covered
+    covered/total bins:                                   259        259
+    missing/total bins:                                     0        259
+    % Hit:                                             100.0%        100
+    Coverpoint wd                                      100.0%        100    Covered
+        covered/total bins:                                 4          4
+        missing/total bins:                                 0          4
+        % Hit:                                         100.0%        100
+        bin widths[5]                                      60          1    Covered
+        bin widths[6]                                      60          1    Covered
+        bin widths[7]                                      60          1    Covered
+        bin widths[8]                                      60          1    Covered
+    Coverpoint pa                                      100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin modes[0]                                       80          1    Covered
+        bin modes[1]                                       80          1    Covered
+        bin modes[2]                                       80          1    Covered
+    Coverpoint st                                      100.0%        100    Covered
+        covered/total bins:                                 2          2
+        missing/total bins:                                 0          2
+        % Hit:                                         100.0%        100
+        bin counts[1]                                     120          1    Covered
+        bin counts[2]                                     120          1    Covered
+    Coverpoint br                                      100.0%        100    Covered
+        covered/total bins:                                10         10
+        missing/total bins:                                 0         10
+        % Hit:                                         100.0%        100
+        bin rates[0]                                       24          1    Covered
+        bin rates[1]                                       24          1    Covered
+        bin rates[2]                                       24          1    Covered
+        bin rates[3]                                       24          1    Covered
+        bin rates[4]                                       24          1    Covered
+        bin rates[5]                                       24          1    Covered
+        bin rates[6]                                       24          1    Covered
+        bin rates[7]                                       24          1    Covered
+        bin rates[8]                                       24          1    Covered
+        bin rates[9]                                       24          1    Covered
+    Cross all_formats                                  100.0%        100    Covered
+        covered/total bins:                               240        240
+        missing/total bins:                                 0        240
+        % Hit:                                         100.0%        100
+        bin <widths[5],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[0]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[1]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[2]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[3]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[4]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[5]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[6]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[7]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[8]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[1],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[0],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[1],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[5],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[6],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[7],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+        bin <widths[8],modes[2],counts[2],rates[9]>
+                                                            1          1    Covered
+
+TOTAL COVERGROUP COVERAGE: 100.0%  COVERGROUP TYPES: 1
+End time: 21:09:27 on Dec 12,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0

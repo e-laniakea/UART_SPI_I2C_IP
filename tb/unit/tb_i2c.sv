@@ -197,7 +197,7 @@ module tb_i2c;
 
         // 6. Fault Injection B: Multi-master arbitration loss (tx 0xFF while peer forces SDA low)
         wr_m(A_TX, CMD_START | CMD_WRITE | CMD_STOP | 16'h00FE);
-        wait (dut_m.u_core.state == 4'd3); // ST_TX_BIT
+        wait (dut_m.u_core.state == dut_m.u_core.ST_TX_BIT); // ST_TX_BIT
         ext_sda_low = 1'b1;                // Rival pulls SDA low while master drives 1
         wait (dut_m.u_core.err_status[1] == 1'b1);
         ext_sda_low = 1'b0;
@@ -216,10 +216,10 @@ module tb_i2c;
         wr_m(A_TIMEOUT, 32'd0);
 
         // 8. Fault Injection D: SEU illegal FSM state force on Master and Slave
-        force dut_m.u_core.state = 4'd15;
+        force dut_m.u_core.state = '0;
         @(posedge clk);
         release dut_m.u_core.state;
-        force dut_s.u_core.state = 3'd7;
+        force dut_s.u_core.state = '0;
         @(posedge clk);
         release dut_s.u_core.state;
         repeat (4) @(posedge clk);
@@ -257,7 +257,7 @@ module tb_i2c;
         wr_m(A_TIMEOUT, 100);
         wr_m(A_ERR_CLR,'hff);
         wr_m(A_TX,CMD_START | CMD_WRITE | 'hff);
-        wait (dut_m.u_core.state == 3); // first data bit, SDA released
+        wait (dut_m.u_core.state == dut_m.u_core.ST_TX_BIT); // first data bit, SDA released
         ext_scl_low=1;
         wait_m_idle();
         ext_scl_low=0;
@@ -277,7 +277,7 @@ module tb_i2c;
         if (val[7:0] !== 8'hB7) $fatal(1,"first post-recovery byte lost");
         wr_s(A_CTRL,0);
         wr_m(A_TX,CMD_START | CMD_STOP);
-        wait (dut_m.u_core.state == 7); // STOP_A: SDA still driven low
+        wait (dut_m.u_core.state == dut_m.u_core.ST_STOP_A); // STOP_A: SDA still driven low
         ext_sda_low=1;
         wait_m_idle();
         rd_m(A_STATUS,val);
@@ -366,7 +366,7 @@ module tb_i2c;
         wr_m(A_TX, CMD_WRITE | CMD_STOP | 16'h0066);
         while (dut_m.u_core.busy || !dut_m.u_core.tx_empty) begin
             @(negedge clk);
-            if (!dut_m.u_core.in_txn && (dut_m.u_core.state == 4'd0) && (!m_scl_oe_n || !m_sda_oe_n))
+            if (!dut_m.u_core.in_txn && (dut_m.u_core.state == dut_m.u_core.ST_IDLE) && (!m_scl_oe_n || !m_sda_oe_n))
                 $fatal(1, "I2CM drove bus from IDLE without START during NACK purge");
         end
         rd_m(A_STATUS, val);
@@ -381,7 +381,7 @@ module tb_i2c;
         wr_m(A_TX, CMD_START | CMD_WRITE | 16'h00FE);
         wr_m(A_TX, CMD_WRITE | 16'h0010);
         wr_m(A_TX, CMD_WRITE | CMD_STOP | 16'h0055);
-        wait (dut_m.u_core.state == 4'd3);
+        wait (dut_m.u_core.state == dut_m.u_core.ST_TX_BIT);
         ext_sda_low = 1'b1;
         wait (dut_m.u_core.err_status[1] == 1'b1);
         ext_scl_low = 1'b1; // Keep rival active (not idle, no STOP) before releasing SDA

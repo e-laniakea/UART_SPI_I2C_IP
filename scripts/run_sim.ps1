@@ -32,6 +32,8 @@ vlog -sv -work $lib +define+UVM_NO_DPI "+incdir+$simroot/verilog_src/uvm-1.2/src
     "$simroot/verilog_src/uvm-1.2/src/uvm_pkg.sv" `
     tb/common/apb_bfm.sv `
     tb/unit/tb_uart.sv tb/unit/tb_spi.sv tb/unit/tb_i2c.sv `
+    tb/unit/tb_i2c_recovery.sv tb/unit/tb_uart_spi_limits.sv `
+    tb/unit/tb_bus_timing.sv tb/unit/tb_serial_edges.sv `
     tb/uvm/subsys_uvm_if.sv tb/uvm/serial_uvm_pkg.sv tb/uvm/serial_uvm_tb.sv
 if ($LASTEXITCODE -ne 0) { throw "Testbench compile failed" }
 
@@ -40,6 +42,10 @@ $suites = @(
     @{ Top = 'tb_uart';       Pass = 'TB_UART PASSED';           Ucdb = 'build/cov_uart.ucdb' },
     @{ Top = 'tb_spi';        Pass = 'TB_SPI PASSED';            Ucdb = 'build/cov_spi.ucdb' },
     @{ Top = 'tb_i2c';        Pass = 'TB_I2C PASSED';            Ucdb = 'build/cov_i2c.ucdb' },
+    @{ Top = 'tb_i2c_recovery'; Pass = 'TB_I2C_RECOVERY PASSED'; Ucdb = 'build/cov_recovery.ucdb' },
+    @{ Top = 'tb_uart_spi_limits'; Pass = 'TB_UART_SPI_LIMITS PASSED'; Ucdb = 'build/cov_limits.ucdb' },
+    @{ Top = 'tb_bus_timing'; Pass = 'PASS bus timing checks'; Ucdb = 'build/cov_timing.ucdb' },
+    @{ Top = 'tb_serial_edges'; Pass = 'PASS serial edge checks'; Ucdb = 'build/cov_edges.ucdb' },
     @{ Top = 'serial_uvm_tb'; Pass = 'serial_subsys_test PASSED';Ucdb = 'build/cov_uvm.ucdb' }
 )
 
@@ -70,4 +76,9 @@ if ($LASTEXITCODE -ne 0) { throw "vcover report byfile failed" }
 & vcover report -totals -code sbcf build/cov_merged.ucdb
 if ($LASTEXITCODE -ne 0) { throw "vcover report totals failed" }
 
-Write-Host "ALL 4 VERIFICATION SUITES PASSED AND COVERAGE SAVED TO results/coverage_summary.txt"
+$summary = foreach ($s in $suites) {
+    "[$($s.Top)]"
+    (Select-String -Path "build/sim_$($s.Top).log" -Pattern '^# (TB_|PASS|UART |SPI |I2C |APB |UVM_(ERROR|FATAL) +:|UVM_INFO .*\[(PASS|COV|SB_SUMMARY)\])').Line
+}
+$summary | Set-Content -Encoding ascii results/regression.txt
+Write-Host "ALL $($suites.Count) VERIFICATION SUITES PASSED AND COVERAGE SAVED TO results/coverage_summary.txt"

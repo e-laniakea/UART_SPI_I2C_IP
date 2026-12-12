@@ -1,0 +1,8 @@
+PASS reset, APB mask and readback
+PASS TX trains=259 bits=10720 all F=0..255 at D=0 plus D=1,2,26
+PASS RX trains=552 strict and compatibility, parity, recovery, W1C, +/-2%
+PASS strict short-stop recovery with 1 and 2 mid-frame format updates
+PASS tb_uart_fractional
+PASS D=65535 F=0 ticks=4 clocks=262144
+PASS D=65535 F=255 ticks=4 clocks=262147
+PASS tb_baud_max

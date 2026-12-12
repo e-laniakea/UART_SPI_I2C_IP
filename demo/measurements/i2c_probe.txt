@@ -1,0 +1,13 @@
+I2C kind=0 div=124 release18=111 a_arb=0 a_drives19=1 a_err=00 b_err=00 slave_err=00 b_count=1 first=a5 second=00 stops=1
+I2C kind=0 div=30 release18=111 a_arb=0 a_drives19=1 a_err=00 b_err=00 slave_err=00 b_count=1 first=a5 second=00 stops=1
+I2C kind=0 div=12 release18=111 a_arb=0 a_drives19=1 a_err=00 b_err=00 slave_err=00 b_count=1 first=a5 second=00 stops=1
+I2C kind=1 div=124 release18=111 a_arb=1 a_drives19=0 a_err=02 b_err=00 slave_err=00 b_count=1 first=a5 second=00 stops=1
+I2C kind=1 div=30 release18=111 a_arb=1 a_drives19=0 a_err=02 b_err=00 slave_err=00 b_count=1 first=a5 second=00 stops=1
+I2C kind=1 div=12 release18=111 a_arb=1 a_drives19=0 a_err=02 b_err=00 slave_err=00 b_count=1 first=a5 second=00 stops=1
+I2C kind=2 div=124 release18=101 a_arb=0 a_drives19=1 a_err=00 b_err=00 slave_err=00 b_count=2 first=a5 second=7f stops=2
+I2C kind=2 div=30 release18=101 a_arb=0 a_drives19=1 a_err=00 b_err=00 slave_err=00 b_count=2 first=a5 second=7f stops=2
+I2C kind=2 div=12 release18=101 a_arb=0 a_drives19=1 a_err=00 b_err=00 slave_err=00 b_count=2 first=a5 second=7f stops=2
+I2C kind=3 div=124 release18=100 a_arb=0 a_drives19=0 a_err=00 b_err=00 slave_err=00 b_count=2 first=a5 second=ff stops=1
+I2C kind=3 div=30 release18=100 a_arb=0 a_drives19=0 a_err=00 b_err=00 slave_err=00 b_count=2 first=a5 second=ff stops=1
+I2C kind=3 div=12 release18=100 a_arb=0 a_drives19=0 a_err=00 b_err=00 slave_err=00 b_count=2 first=a5 second=ff stops=1
+DONE I2C

@@ -1,0 +1,386 @@
+
+$ vcover report -cvg -details i2c_matrix_tb.ucdb
+Model Technology ModelSim SE-64 vcover 10.5 Coverage Utility 2016.02 Feb 13 2016
+Start time: 21:09:48 on Dec 12,2026
+vcover report -cvg -details i2c_matrix_tb.ucdb
+COVERGROUP COVERAGE:
+-----------------------------------------------------------------------------------------------
+Covergroup                                             Metric       Goal    Status
+
+-----------------------------------------------------------------------------------------------
+ TYPE /i2cmx_pkg/i2cmx_scoreboard/transfers            100.0%        100    Covered
+    covered/total bins:                                   121        121
+    missing/total bins:                                     0        121
+    % Hit:                                             100.0%        100
+    Coverpoint transfers::speed                        100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin s[100]                                         36          1    Covered
+        bin s[400]                                         36          1    Covered
+        bin s[1000]                                        36          1    Covered
+    Coverpoint transfers::target                       100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin a[8]                                           36          1    Covered
+        bin a[58]                                          36          1    Covered
+        bin a[119]                                         36          1    Covered
+    Coverpoint transfers::length                       100.0%        100    Covered
+        covered/total bins:                                 4          4
+        missing/total bins:                                 0          4
+        % Hit:                                         100.0%        100
+        bin n[1]                                           27          1    Covered
+        bin n[2]                                           27          1    Covered
+        bin n[8]                                           27          1    Covered
+        bin n[16]                                          27          1    Covered
+    Coverpoint transfers::command                      100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin k[0]                                           36          1    Covered
+        bin k[1]                                           36          1    Covered
+        bin k[2]                                           36          1    Covered
+    Cross transfers::matrix                            100.0%        100    Covered
+        covered/total bins:                               108        108
+        missing/total bins:                                 0        108
+        % Hit:                                         100.0%        100
+        bin <s[100],a[8],n[1],k[0]>                         1          1    Covered
+        bin <s[400],a[8],n[1],k[0]>                         1          1    Covered
+        bin <s[1000],a[8],n[1],k[0]>                        1          1    Covered
+        bin <s[100],a[58],n[1],k[0]>                        1          1    Covered
+        bin <s[400],a[58],n[1],k[0]>                        1          1    Covered
+        bin <s[1000],a[58],n[1],k[0]>                       1          1    Covered
+        bin <s[100],a[119],n[1],k[0]>                       1          1    Covered
+        bin <s[400],a[119],n[1],k[0]>                       1          1    Covered
+        bin <s[1000],a[119],n[1],k[0]>                      1          1    Covered
+        bin <s[100],a[8],n[2],k[0]>                         1          1    Covered
+        bin <s[400],a[8],n[2],k[0]>                         1          1    Covered
+        bin <s[1000],a[8],n[2],k[0]>                        1          1    Covered
+        bin <s[100],a[58],n[2],k[0]>                        1          1    Covered
+        bin <s[400],a[58],n[2],k[0]>                        1          1    Covered
+        bin <s[1000],a[58],n[2],k[0]>                       1          1    Covered
+        bin <s[100],a[119],n[2],k[0]>                       1          1    Covered
+        bin <s[400],a[119],n[2],k[0]>                       1          1    Covered
+        bin <s[1000],a[119],n[2],k[0]>                      1          1    Covered
+        bin <s[100],a[8],n[8],k[0]>                         1          1    Covered
+        bin <s[400],a[8],n[8],k[0]>                         1          1    Covered
+        bin <s[1000],a[8],n[8],k[0]>                        1          1    Covered
+        bin <s[100],a[58],n[8],k[0]>                        1          1    Covered
+        bin <s[400],a[58],n[8],k[0]>                        1          1    Covered
+        bin <s[1000],a[58],n[8],k[0]>                       1          1    Covered
+        bin <s[100],a[119],n[8],k[0]>                       1          1    Covered
+        bin <s[400],a[119],n[8],k[0]>                       1          1    Covered
+        bin <s[1000],a[119],n[8],k[0]>                      1          1    Covered
+        bin <s[100],a[8],n[16],k[0]>                        1          1    Covered
+        bin <s[400],a[8],n[16],k[0]>                        1          1    Covered
+        bin <s[1000],a[8],n[16],k[0]>                       1          1    Covered
+        bin <s[100],a[58],n[16],k[0]>                       1          1    Covered
+        bin <s[400],a[58],n[16],k[0]>                       1          1    Covered
+        bin <s[1000],a[58],n[16],k[0]>                      1          1    Covered
+        bin <s[100],a[119],n[16],k[0]>                      1          1    Covered
+        bin <s[400],a[119],n[16],k[0]>                      1          1    Covered
+        bin <s[1000],a[119],n[16],k[0]>                     1          1    Covered
+        bin <s[100],a[8],n[1],k[1]>                         1          1    Covered
+        bin <s[400],a[8],n[1],k[1]>                         1          1    Covered
+        bin <s[1000],a[8],n[1],k[1]>                        1          1    Covered
+        bin <s[100],a[58],n[1],k[1]>                        1          1    Covered
+        bin <s[400],a[58],n[1],k[1]>                        1          1    Covered
+        bin <s[1000],a[58],n[1],k[1]>                       1          1    Covered
+        bin <s[100],a[119],n[1],k[1]>                       1          1    Covered
+        bin <s[400],a[119],n[1],k[1]>                       1          1    Covered
+        bin <s[1000],a[119],n[1],k[1]>                      1          1    Covered
+        bin <s[100],a[8],n[2],k[1]>                         1          1    Covered
+        bin <s[400],a[8],n[2],k[1]>                         1          1    Covered
+        bin <s[1000],a[8],n[2],k[1]>                        1          1    Covered
+        bin <s[100],a[58],n[2],k[1]>                        1          1    Covered
+        bin <s[400],a[58],n[2],k[1]>                        1          1    Covered
+        bin <s[1000],a[58],n[2],k[1]>                       1          1    Covered
+        bin <s[100],a[119],n[2],k[1]>                       1          1    Covered
+        bin <s[400],a[119],n[2],k[1]>                       1          1    Covered
+        bin <s[1000],a[119],n[2],k[1]>                      1          1    Covered
+        bin <s[100],a[8],n[8],k[1]>                         1          1    Covered
+        bin <s[400],a[8],n[8],k[1]>                         1          1    Covered
+        bin <s[1000],a[8],n[8],k[1]>                        1          1    Covered
+        bin <s[100],a[58],n[8],k[1]>                        1          1    Covered
+        bin <s[400],a[58],n[8],k[1]>                        1          1    Covered
+        bin <s[1000],a[58],n[8],k[1]>                       1          1    Covered
+        bin <s[100],a[119],n[8],k[1]>                       1          1    Covered
+        bin <s[400],a[119],n[8],k[1]>                       1          1    Covered
+        bin <s[1000],a[119],n[8],k[1]>                      1          1    Covered
+        bin <s[100],a[8],n[16],k[1]>                        1          1    Covered
+        bin <s[400],a[8],n[16],k[1]>                        1          1    Covered
+        bin <s[1000],a[8],n[16],k[1]>                       1          1    Covered
+        bin <s[100],a[58],n[16],k[1]>                       1          1    Covered
+        bin <s[400],a[58],n[16],k[1]>                       1          1    Covered
+        bin <s[1000],a[58],n[16],k[1]>                      1          1    Covered
+        bin <s[100],a[119],n[16],k[1]>                      1          1    Covered
+        bin <s[400],a[119],n[16],k[1]>                      1          1    Covered
+        bin <s[1000],a[119],n[16],k[1]>                     1          1    Covered
+        bin <s[100],a[8],n[1],k[2]>                         1          1    Covered
+        bin <s[400],a[8],n[1],k[2]>                         1          1    Covered
+        bin <s[1000],a[8],n[1],k[2]>                        1          1    Covered
+        bin <s[100],a[58],n[1],k[2]>                        1          1    Covered
+        bin <s[400],a[58],n[1],k[2]>                        1          1    Covered
+        bin <s[1000],a[58],n[1],k[2]>                       1          1    Covered
+        bin <s[100],a[119],n[1],k[2]>                       1          1    Covered
+        bin <s[400],a[119],n[1],k[2]>                       1          1    Covered
+        bin <s[1000],a[119],n[1],k[2]>                      1          1    Covered
+        bin <s[100],a[8],n[2],k[2]>                         1          1    Covered
+        bin <s[400],a[8],n[2],k[2]>                         1          1    Covered
+        bin <s[1000],a[8],n[2],k[2]>                        1          1    Covered
+        bin <s[100],a[58],n[2],k[2]>                        1          1    Covered
+        bin <s[400],a[58],n[2],k[2]>                        1          1    Covered
+        bin <s[1000],a[58],n[2],k[2]>                       1          1    Covered
+        bin <s[100],a[119],n[2],k[2]>                       1          1    Covered
+        bin <s[400],a[119],n[2],k[2]>                       1          1    Covered
+        bin <s[1000],a[119],n[2],k[2]>                      1          1    Covered
+        bin <s[100],a[8],n[8],k[2]>                         1          1    Covered
+        bin <s[400],a[8],n[8],k[2]>                         1          1    Covered
+        bin <s[1000],a[8],n[8],k[2]>                        1          1    Covered
+        bin <s[100],a[58],n[8],k[2]>                        1          1    Covered
+        bin <s[400],a[58],n[8],k[2]>                        1          1    Covered
+        bin <s[1000],a[58],n[8],k[2]>                       1          1    Covered
+        bin <s[100],a[119],n[8],k[2]>                       1          1    Covered
+        bin <s[400],a[119],n[8],k[2]>                       1          1    Covered
+        bin <s[1000],a[119],n[8],k[2]>                      1          1    Covered
+        bin <s[100],a[8],n[16],k[2]>                        1          1    Covered
+        bin <s[400],a[8],n[16],k[2]>                        1          1    Covered
+        bin <s[1000],a[8],n[16],k[2]>                       1          1    Covered
+        bin <s[100],a[58],n[16],k[2]>                       1          1    Covered
+        bin <s[400],a[58],n[16],k[2]>                       1          1    Covered
+        bin <s[1000],a[58],n[16],k[2]>                      1          1    Covered
+        bin <s[100],a[119],n[16],k[2]>                      1          1    Covered
+        bin <s[400],a[119],n[16],k[2]>                      1          1    Covered
+        bin <s[1000],a[119],n[16],k[2]>                     1          1    Covered
+ CLASS i2cmx_scoreboard
+ Covergroup instance \/i2cmx_pkg::i2cmx_scoreboard::transfers
+                                                       100.0%        100    Covered
+    covered/total bins:                                   121        121
+    missing/total bins:                                     0        121
+    % Hit:                                             100.0%        100
+    Coverpoint speed                                   100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin s[100]                                         36          1    Covered
+        bin s[400]                                         36          1    Covered
+        bin s[1000]                                        36          1    Covered
+    Coverpoint target                                  100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin a[8]                                           36          1    Covered
+        bin a[58]                                          36          1    Covered
+        bin a[119]                                         36          1    Covered
+    Coverpoint length                                  100.0%        100    Covered
+        covered/total bins:                                 4          4
+        missing/total bins:                                 0          4
+        % Hit:                                         100.0%        100
+        bin n[1]                                           27          1    Covered
+        bin n[2]                                           27          1    Covered
+        bin n[8]                                           27          1    Covered
+        bin n[16]                                          27          1    Covered
+    Coverpoint command                                 100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin k[0]                                           36          1    Covered
+        bin k[1]                                           36          1    Covered
+        bin k[2]                                           36          1    Covered
+    Cross matrix                                       100.0%        100    Covered
+        covered/total bins:                               108        108
+        missing/total bins:                                 0        108
+        % Hit:                                         100.0%        100
+        bin <s[100],a[8],n[1],k[0]>                         1          1    Covered
+        bin <s[400],a[8],n[1],k[0]>                         1          1    Covered
+        bin <s[1000],a[8],n[1],k[0]>                        1          1    Covered
+        bin <s[100],a[58],n[1],k[0]>                        1          1    Covered
+        bin <s[400],a[58],n[1],k[0]>                        1          1    Covered
+        bin <s[1000],a[58],n[1],k[0]>                       1          1    Covered
+        bin <s[100],a[119],n[1],k[0]>                       1          1    Covered
+        bin <s[400],a[119],n[1],k[0]>                       1          1    Covered
+        bin <s[1000],a[119],n[1],k[0]>                      1          1    Covered
+        bin <s[100],a[8],n[2],k[0]>                         1          1    Covered
+        bin <s[400],a[8],n[2],k[0]>                         1          1    Covered
+        bin <s[1000],a[8],n[2],k[0]>                        1          1    Covered
+        bin <s[100],a[58],n[2],k[0]>                        1          1    Covered
+        bin <s[400],a[58],n[2],k[0]>                        1          1    Covered
+        bin <s[1000],a[58],n[2],k[0]>                       1          1    Covered
+        bin <s[100],a[119],n[2],k[0]>                       1          1    Covered
+        bin <s[400],a[119],n[2],k[0]>                       1          1    Covered
+        bin <s[1000],a[119],n[2],k[0]>                      1          1    Covered
+        bin <s[100],a[8],n[8],k[0]>                         1          1    Covered
+        bin <s[400],a[8],n[8],k[0]>                         1          1    Covered
+        bin <s[1000],a[8],n[8],k[0]>                        1          1    Covered
+        bin <s[100],a[58],n[8],k[0]>                        1          1    Covered
+        bin <s[400],a[58],n[8],k[0]>                        1          1    Covered
+        bin <s[1000],a[58],n[8],k[0]>                       1          1    Covered
+        bin <s[100],a[119],n[8],k[0]>                       1          1    Covered
+        bin <s[400],a[119],n[8],k[0]>                       1          1    Covered
+        bin <s[1000],a[119],n[8],k[0]>                      1          1    Covered
+        bin <s[100],a[8],n[16],k[0]>                        1          1    Covered
+        bin <s[400],a[8],n[16],k[0]>                        1          1    Covered
+        bin <s[1000],a[8],n[16],k[0]>                       1          1    Covered
+        bin <s[100],a[58],n[16],k[0]>                       1          1    Covered
+        bin <s[400],a[58],n[16],k[0]>                       1          1    Covered
+        bin <s[1000],a[58],n[16],k[0]>                      1          1    Covered
+        bin <s[100],a[119],n[16],k[0]>                      1          1    Covered
+        bin <s[400],a[119],n[16],k[0]>                      1          1    Covered
+        bin <s[1000],a[119],n[16],k[0]>                     1          1    Covered
+        bin <s[100],a[8],n[1],k[1]>                         1          1    Covered
+        bin <s[400],a[8],n[1],k[1]>                         1          1    Covered
+        bin <s[1000],a[8],n[1],k[1]>                        1          1    Covered
+        bin <s[100],a[58],n[1],k[1]>                        1          1    Covered
+        bin <s[400],a[58],n[1],k[1]>                        1          1    Covered
+        bin <s[1000],a[58],n[1],k[1]>                       1          1    Covered
+        bin <s[100],a[119],n[1],k[1]>                       1          1    Covered
+        bin <s[400],a[119],n[1],k[1]>                       1          1    Covered
+        bin <s[1000],a[119],n[1],k[1]>                      1          1    Covered
+        bin <s[100],a[8],n[2],k[1]>                         1          1    Covered
+        bin <s[400],a[8],n[2],k[1]>                         1          1    Covered
+        bin <s[1000],a[8],n[2],k[1]>                        1          1    Covered
+        bin <s[100],a[58],n[2],k[1]>                        1          1    Covered
+        bin <s[400],a[58],n[2],k[1]>                        1          1    Covered
+        bin <s[1000],a[58],n[2],k[1]>                       1          1    Covered
+        bin <s[100],a[119],n[2],k[1]>                       1          1    Covered
+        bin <s[400],a[119],n[2],k[1]>                       1          1    Covered
+        bin <s[1000],a[119],n[2],k[1]>                      1          1    Covered
+        bin <s[100],a[8],n[8],k[1]>                         1          1    Covered
+        bin <s[400],a[8],n[8],k[1]>                         1          1    Covered
+        bin <s[1000],a[8],n[8],k[1]>                        1          1    Covered
+        bin <s[100],a[58],n[8],k[1]>                        1          1    Covered
+        bin <s[400],a[58],n[8],k[1]>                        1          1    Covered
+        bin <s[1000],a[58],n[8],k[1]>                       1          1    Covered
+        bin <s[100],a[119],n[8],k[1]>                       1          1    Covered
+        bin <s[400],a[119],n[8],k[1]>                       1          1    Covered
+        bin <s[1000],a[119],n[8],k[1]>                      1          1    Covered
+        bin <s[100],a[8],n[16],k[1]>                        1          1    Covered
+        bin <s[400],a[8],n[16],k[1]>                        1          1    Covered
+        bin <s[1000],a[8],n[16],k[1]>                       1          1    Covered
+        bin <s[100],a[58],n[16],k[1]>                       1          1    Covered
+        bin <s[400],a[58],n[16],k[1]>                       1          1    Covered
+        bin <s[1000],a[58],n[16],k[1]>                      1          1    Covered
+        bin <s[100],a[119],n[16],k[1]>                      1          1    Covered
+        bin <s[400],a[119],n[16],k[1]>                      1          1    Covered
+        bin <s[1000],a[119],n[16],k[1]>                     1          1    Covered
+        bin <s[100],a[8],n[1],k[2]>                         1          1    Covered
+        bin <s[400],a[8],n[1],k[2]>                         1          1    Covered
+        bin <s[1000],a[8],n[1],k[2]>                        1          1    Covered
+        bin <s[100],a[58],n[1],k[2]>                        1          1    Covered
+        bin <s[400],a[58],n[1],k[2]>                        1          1    Covered
+        bin <s[1000],a[58],n[1],k[2]>                       1          1    Covered
+        bin <s[100],a[119],n[1],k[2]>                       1          1    Covered
+        bin <s[400],a[119],n[1],k[2]>                       1          1    Covered
+        bin <s[1000],a[119],n[1],k[2]>                      1          1    Covered
+        bin <s[100],a[8],n[2],k[2]>                         1          1    Covered
+        bin <s[400],a[8],n[2],k[2]>                         1          1    Covered
+        bin <s[1000],a[8],n[2],k[2]>                        1          1    Covered
+        bin <s[100],a[58],n[2],k[2]>                        1          1    Covered
+        bin <s[400],a[58],n[2],k[2]>                        1          1    Covered
+        bin <s[1000],a[58],n[2],k[2]>                       1          1    Covered
+        bin <s[100],a[119],n[2],k[2]>                       1          1    Covered
+        bin <s[400],a[119],n[2],k[2]>                       1          1    Covered
+        bin <s[1000],a[119],n[2],k[2]>                      1          1    Covered
+        bin <s[100],a[8],n[8],k[2]>                         1          1    Covered
+        bin <s[400],a[8],n[8],k[2]>                         1          1    Covered
+        bin <s[1000],a[8],n[8],k[2]>                        1          1    Covered
+        bin <s[100],a[58],n[8],k[2]>                        1          1    Covered
+        bin <s[400],a[58],n[8],k[2]>                        1          1    Covered
+        bin <s[1000],a[58],n[8],k[2]>                       1          1    Covered
+        bin <s[100],a[119],n[8],k[2]>                       1          1    Covered
+        bin <s[400],a[119],n[8],k[2]>                       1          1    Covered
+        bin <s[1000],a[119],n[8],k[2]>                      1          1    Covered
+        bin <s[100],a[8],n[16],k[2]>                        1          1    Covered
+        bin <s[400],a[8],n[16],k[2]>                        1          1    Covered
+        bin <s[1000],a[8],n[16],k[2]>                       1          1    Covered
+        bin <s[100],a[58],n[16],k[2]>                       1          1    Covered
+        bin <s[400],a[58],n[16],k[2]>                       1          1    Covered
+        bin <s[1000],a[58],n[16],k[2]>                      1          1    Covered
+        bin <s[100],a[119],n[16],k[2]>                      1          1    Covered
+        bin <s[400],a[119],n[16],k[2]>                      1          1    Covered
+        bin <s[1000],a[119],n[16],k[2]>                     1          1    Covered
+ TYPE /i2cmx_pkg/i2cmx_scoreboard/faults               100.0%        100    Covered
+    covered/total bins:                                    23         23
+    missing/total bins:                                     0         23
+    % Hit:                                             100.0%        100
+    Coverpoint faults::speed                           100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin s[100]                                          5          1    Covered
+        bin s[400]                                          5          1    Covered
+        bin s[1000]                                         5          1    Covered
+    Coverpoint faults::scenario                        100.0%        100    Covered
+        covered/total bins:                                 5          5
+        missing/total bins:                                 0          5
+        % Hit:                                         100.0%        100
+        bin k[3]                                            3          1    Covered
+        bin k[4]                                            3          1    Covered
+        bin k[5]                                            3          1    Covered
+        bin k[6]                                            3          1    Covered
+        bin k[7]                                            3          1    Covered
+    Cross faults::matrix                               100.0%        100    Covered
+        covered/total bins:                                15         15
+        missing/total bins:                                 0         15
+        % Hit:                                         100.0%        100
+        bin <s[100],k[3]>                                   1          1    Covered
+        bin <s[400],k[3]>                                   1          1    Covered
+        bin <s[1000],k[3]>                                  1          1    Covered
+        bin <s[100],k[4]>                                   1          1    Covered
+        bin <s[400],k[4]>                                   1          1    Covered
+        bin <s[1000],k[4]>                                  1          1    Covered
+        bin <s[100],k[5]>                                   1          1    Covered
+        bin <s[400],k[5]>                                   1          1    Covered
+        bin <s[1000],k[5]>                                  1          1    Covered
+        bin <s[100],k[6]>                                   1          1    Covered
+        bin <s[400],k[6]>                                   1          1    Covered
+        bin <s[1000],k[6]>                                  1          1    Covered
+        bin <s[100],k[7]>                                   1          1    Covered
+        bin <s[400],k[7]>                                   1          1    Covered
+        bin <s[1000],k[7]>                                  1          1    Covered
+ CLASS i2cmx_scoreboard
+ Covergroup instance \/i2cmx_pkg::i2cmx_scoreboard::faults
+                                                       100.0%        100    Covered
+    covered/total bins:                                    23         23
+    missing/total bins:                                     0         23
+    % Hit:                                             100.0%        100
+    Coverpoint speed                                   100.0%        100    Covered
+        covered/total bins:                                 3          3
+        missing/total bins:                                 0          3
+        % Hit:                                         100.0%        100
+        bin s[100]                                          5          1    Covered
+        bin s[400]                                          5          1    Covered
+        bin s[1000]                                         5          1    Covered
+    Coverpoint scenario                                100.0%        100    Covered
+        covered/total bins:                                 5          5
+        missing/total bins:                                 0          5
+        % Hit:                                         100.0%        100
+        bin k[3]                                            3          1    Covered
+        bin k[4]                                            3          1    Covered
+        bin k[5]                                            3          1    Covered
+        bin k[6]                                            3          1    Covered
+        bin k[7]                                            3          1    Covered
+    Cross matrix                                       100.0%        100    Covered
+        covered/total bins:                                15         15
+        missing/total bins:                                 0         15
+        % Hit:                                         100.0%        100
+        bin <s[100],k[3]>                                   1          1    Covered
+        bin <s[400],k[3]>                                   1          1    Covered
+        bin <s[1000],k[3]>                                  1          1    Covered
+        bin <s[100],k[4]>                                   1          1    Covered
+        bin <s[400],k[4]>                                   1          1    Covered
+        bin <s[1000],k[4]>                                  1          1    Covered
+        bin <s[100],k[5]>                                   1          1    Covered
+        bin <s[400],k[5]>                                   1          1    Covered
+        bin <s[1000],k[5]>                                  1          1    Covered
+        bin <s[100],k[6]>                                   1          1    Covered
+        bin <s[400],k[6]>                                   1          1    Covered
+        bin <s[1000],k[6]>                                  1          1    Covered
+        bin <s[100],k[7]>                                   1          1    Covered
+        bin <s[400],k[7]>                                   1          1    Covered
+        bin <s[1000],k[7]>                                  1          1    Covered
+
+TOTAL COVERGROUP COVERAGE: 100.0%  COVERGROUP TYPES: 2
+End time: 21:09:48 on Dec 12,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0

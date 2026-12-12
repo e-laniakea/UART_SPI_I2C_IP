@@ -1,0 +1,52 @@
+[tb_uart]
+# TB_UART PASSED (all functional + fault-injection + SEU tests passed)
+[tb_spi]
+# TB_SPI PASSED (all CPOL/CPHA modes + cs_hold + BIT + underrun/abort/SEU tests passed)
+[tb_i2c]
+# TB_I2C PASSED (Fm+/Fast/Std + ReSTART + stretch + glitch + NACK/arb/timeout/SEU passed)
+[tb_i2c_recovery]
+# I2C div=124 period=10000 ns low=5000 ns STOP setup=4120 ns
+# I2C div=30 period=2500 ns low=1300 ns STOP setup=740 ns
+# I2C div=12 period=1000 ns low=500 ns STOP setup=380 ns
+# TB_I2C_RECOVERY PASSED
+[tb_uart_spi_limits]
+# UART disable, queued resume, exact 16-clock idle timeout and W1C passed
+# SPI master invalid CS, divider floor, timeout, W1C and CS change passed
+# SPI slave timeout, W1C, re-arm, MISO release and 64 CS combinations passed
+# TB_UART_SPI_LIMITS PASSED
+[tb_bus_timing]
+# APB IRQ_EN first write acknowledged 5a, readback 5a
+# SPI div=1 BIT=1 TX=a5 RX=a5
+# SPI div=1 BIT=0 TX=a5 RX=a5
+# SPI div=2 BIT=0 TX=a5 RX=a5
+# SPI div=4 BIT=0 TX=a5 RX=a5
+# I2C prescale=124 SCL_period=10000 ns tHD_STA=4000 tLOW_min=5000 tSU_STO=4120 ns (required 4000/4700/4000)
+# I2C prescale=125 SCL_period=10080 ns tHD_STA=4000 tLOW_min=5040 tSU_STO=4120 ns (required 4000/4700/4000)
+# I2C prescale=30 SCL_period=2500 ns tHD_STA=620 tLOW_min=1300 tSU_STO=740 ns (required 600/1300/600)
+# I2C prescale=12 SCL_period=1000 ns tHD_STA=260 tLOW_min=500 tSU_STO=380 ns (required 260/500/260)
+# I2C CTRL clear, pulse readback and flush priority passed
+# PASS bus timing checks
+[tb_serial_edges]
+# SPI sel=0 cs_n=fe expected=fe
+# SPI sel=1 cs_n=fd expected=fd
+# SPI sel=2 cs_n=fb expected=fb
+# SPI sel=3 cs_n=f7 expected=f7
+# SPI sel=4 cs_n=ef expected=ef
+# SPI sel=5 cs_n=df expected=df
+# SPI sel=6 cs_n=bf expected=bf
+# SPI sel=7 cs_n=7f expected=7f
+# SPI enable + TX flush: cs_n=ff expected=ff
+# SPI after flush: tx_count=0 rx_count=0
+# SPI pin loop div=1: rx=c6 expected=c6
+# SPI pin loop div=2: rx=c6 expected=c6
+# UART disabled for two frames: tx_busy=0 TXD=1
+# I2C one command gap: timeout_count=1 nack_count=0 busy=0 bus_active=0
+# I2C stretch release: first bit SDA=0, digital setup=260 ns
+# I2C ideal digital readback=35
+# PASS serial edge checks
+[serial_uvm_tb]
+# UVM_INFO tb/uvm/serial_uvm_pkg.sv(297) @ 60630000: uvm_test_top.env.cov [COV] Subsystem APB coverage = 100.00%
+# UVM_INFO tb/uvm/serial_uvm_pkg.sv(250) @ 60630000: uvm_test_top.env.sb [SB_SUMMARY] Verified 24 subsystem transactions
+# UVM_INFO tb/uvm/serial_uvm_pkg.sv(480) @ 60630000: uvm_test_top [PASS] serial_subsys_test PASSED
+# UVM_ERROR :    0
+# UVM_FATAL :    0

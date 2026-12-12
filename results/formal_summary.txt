@@ -1,0 +1,7 @@
+Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+SAT temporal induction, reset asserted at first sample only as a constraint.
+All subsequent resets, inputs and simultaneous operations are unconstrained.
+Single-clock digital model (async2sync). No physical CDC or timing claim.
+PASS  reset, input sync and filter (2/3 stages)  assertions=8  induction k=4
+PASS  FIFO W8 D4 AF3 AE1  assertions=12  induction k=1
+PASS  FIFO W8 D16 AF14 AE2  assertions=12  induction k=1
