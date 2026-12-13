@@ -1,0 +1,46 @@
+{
+  "signal": [
+    {
+      "name": "field",
+      "wave": "333333333333",
+      "data": [
+        "Idle",
+        "Start",
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "Stop",
+        "Idle"
+      ]
+    },
+    {
+      "name": "txd",
+      "wave": "101010.101.."
+    },
+    {
+      "name": "bit value",
+      "wave": "x77777.777.x",
+      "data": [
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1"
+      ]
+    }
+  ],
+  "head": {
+    "text": "UART-01   /   UART transmit / 8N1"
+  },
+  "config": {
+    "hscale": 2
+  }
+}

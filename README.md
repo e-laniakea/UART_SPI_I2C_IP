@@ -46,6 +46,28 @@ In `serial_subsys_apb_top`, `paddr[11:8]` decodes `0x000` UART, `0x100` SPI mast
 | `0x28` | `ERR_CNT` | RO | Saturating 16-bit error counters |
 | `0x2C` | `TIMEOUT` | RW | 32-bit timeout threshold in `clk` cycles (`0` disables monitoring) |
 
+## Interface timing
+
+Read the timing diagrams before connecting the ports. [All diagrams (17)](docs/TIMING_DIAGRAMS.md) · [WaveJSON](docs/timing/src/)
+
+### [UART-01 · UART transmit / 8N1](docs/TIMING_DIAGRAMS.md#uart-01)
+
+![UART-01 · UART transmit / 8N1](docs/timing/svg/uart-01.svg)
+
+Each column is one bit time, not one clk. Start drives low. The eight data bits are sent least significant first. Stop and idle are both high. A TX FIFO write queues a word; it is not the start edge.
+
+### [SPI-01 · SPI mode 0 / full duplex](docs/TIMING_DIAGRAMS.md#spi-01)
+
+![SPI-01 · SPI mode 0 / full duplex](docs/timing/svg/spi-01.svg)
+
+Sample on rising edges; shift on falling edges. D7 must already be valid at the first leading edge.
+
+### [I2C-03 · Register read / repeated START](docs/TIMING_DIAGRAMS.md#i2c-03)
+
+![I2C-03 · Register read / repeated START](docs/timing/svg/i2c-03.svg)
+
+Queue 05A4, 0420, 05A5 and 1A00. Sr changes direction without STOP. The slave supplies D1. The master releases SDA on the ninth clock (NACK), then issues STOP. Read D1 from RX_DATA once available.
+
 ## Vivado 2022.2 Board Demo
 
 Open [`demo/prj/serial_demo.xpr`](demo/prj/serial_demo.xpr) for the DaVinci Pro A7-A 35T (`xc7a35tfgg484-2`, 50 MHz), or rebuild from `demo/` with `vivado -mode batch -source build.tcl` and verify the local backend using `python -B demo/sim/check.py`. Nine FPGA bitstreams matched simulation across 5,828 records (including 360 UART glitch checks, 2,728 SPI checks, 171 I2C checks, and 480/504 UART CH340/on-chip rate sweeps).

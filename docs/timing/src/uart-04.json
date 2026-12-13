@@ -1,0 +1,85 @@
+{
+  "signal": [
+    {
+      "name": "field",
+      "wave": "333..333.",
+      "data": [
+        "Idle",
+        "Start",
+        "Data",
+        "Parity",
+        "Stop",
+        "Result"
+      ]
+    },
+    [
+      "Parity",
+      {
+        "name": "rxd",
+        "wave": "555..5.x.",
+        "data": [
+          "1",
+          "0",
+          "A5",
+          "1"
+        ]
+      },
+      {
+        "name": "err_status",
+        "wave": "4......4.",
+        "data": [
+          "00",
+          "01"
+        ]
+      }
+    ],
+    [
+      "Frame",
+      {
+        "name": "rxd",
+        "wave": "555..5.x.",
+        "data": [
+          "1",
+          "0",
+          "A5",
+          "0"
+        ]
+      },
+      {
+        "name": "err_status",
+        "wave": "4......4.",
+        "data": [
+          "00",
+          "02"
+        ]
+      }
+    ],
+    [
+      "Break",
+      {
+        "name": "rxd",
+        "wave": "555..5...",
+        "data": [
+          "1",
+          "0",
+          "00",
+          "0"
+        ]
+      },
+      {
+        "name": "err_status",
+        "wave": "4......4.",
+        "data": [
+          "00",
+          "06"
+        ]
+      }
+    ]
+  ],
+  "head": {
+    "text": "UART-04   /   Rejected receive frames"
+  },
+  "config": {
+    "hscale": 3
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "signal": [
+    {
+      "name": "phase",
+      "wave": "33..33..333",
+      "data": [
+        "S",
+        "Addr",
+        "A",
+        "Data",
+        "A",
+        "P",
+        "Idle"
+      ]
+    },
+    {
+      "name": "SCL clocks",
+      "wave": "x3..33..3x.",
+      "data": [
+        "1-8",
+        "9",
+        "1-8",
+        "9"
+      ]
+    },
+    {
+      "name": "SDA",
+      "wave": "55..55..55.",
+      "data": [
+        "0",
+        "A4",
+        "0",
+        "3C",
+        "0",
+        "1"
+      ]
+    },
+    {
+      "name": "SDA owner",
+      "wave": "77..77..77x",
+      "data": [
+        "M",
+        "Master",
+        "S",
+        "Master",
+        "S",
+        "M"
+      ]
+    },
+    {
+      "name": "M.sda_oe_n",
+      "wave": "33..33..3..",
+      "data": [
+        "0",
+        "A4",
+        "1",
+        "3C",
+        "1"
+      ]
+    },
+    {
+      "name": "S.sda_oe_n",
+      "wave": "1...01..01."
+    }
+  ],
+  "head": {
+    "text": "I2C-02   /   Write one byte"
+  },
+  "config": {
+    "hscale": 2
+  }
+}

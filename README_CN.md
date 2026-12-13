@@ -46,6 +46,28 @@
 | `0x28` | `ERR_CNT` | RO | 16 位饱和错误计数器 |
 | `0x2C` | `TIMEOUT` | RW | 32 位超时阈值（单位 `clk` 周期，为 `0` 时关闭常规超时） |
 
+## 接口时序
+
+接线前可先查看下列典型时序。 [完整时序手册 (17)](docs/TIMING_DIAGRAMS_CN.md) · [WaveJSON](docs/timing/src/)
+
+### [UART-01 · 发送一个 8N1 字节](docs/TIMING_DIAGRAMS_CN.md#uart-01)
+
+![UART-01 · 发送一个 8N1 字节](docs/timing/svg/uart-01.svg)
+
+每格一个位时间，不是一个系统时钟。起始位拉低，随后低位先发，停止位与空闲均为高。写 TX FIFO 只是排队，不能把写入时刻当作起始沿。
+
+### [SPI-01 · SPI 模式 0 全双工](docs/TIMING_DIAGRAMS_CN.md#spi-01)
+
+![SPI-01 · SPI 模式 0 全双工](docs/timing/svg/spi-01.svg)
+
+上升沿采样，下降沿切换。第一个前沿之前 D7 已须有效。
+
+### [I2C-03 · 重复起始读取寄存器](docs/TIMING_DIAGRAMS_CN.md#i2c-03)
+
+![I2C-03 · 重复起始读取寄存器](docs/timing/svg/i2c-03.svg)
+
+依次下发 05A4、0420、05A5、1A00。Sr 不释放总线即切到读；从机返回 D1。主机在第九时钟释放 SDA 表示 NACK，再发 STOP。RX FIFO 非空后读 RX_DATA。
+
 ## Vivado 2022.2 实板示例
 
 工程文件 [`demo/prj/serial_demo.xpr`](demo/prj/serial_demo.xpr) 适配达芬奇 Pro A7-A 35T（`xc7a35tfgg484-2`，50 MHz），也可在 `demo/` 目录执行 `vivado -mode batch -source build.tcl` 重建，或运行 `python -B demo/sim/check.py` 做本地仿真检查。9 组回归位流在板实测共 5,828 条记录全部与仿真一致（包含 360 项 UART 毛刺、2,728 项 SPI 检查、171 项 I2C 检查及 480/504 项 UART 速率扫描）。
