@@ -1,11 +1,10 @@
 `timescale 1ns/1ps
+`include "synth_attrs.vh"
 // =============================================================================
-// Module : uart_tx
-// Purpose: Safe-FSM UART transmitter with 16x baud tick, configurable data
-//          width (5/6/7/8 bits), optional even/odd parity, 1/2 stop bits,
-//          registered serial output, and SEU fault recovery.
-// Requirements: REQ-UART-002, REQ-UART-009
-// Compatible: Verilog-2001 / Vivado / ModelSim / Icarus Verilog
+// Module  : uart_tx
+// Purpose : UART transmitter with 16x baud tick, 5-8 data bits, optional
+//           even/odd parity, 1/2 stop bits, and zero-gap back-to-back framing.
+// Standard: IEEE 1364-2001 (Verilog-2001)
 // =============================================================================
 module uart_tx (
     input  wire       clk,
@@ -22,29 +21,28 @@ module uart_tx (
     output reg        tx_pop,
     output reg        txd,
     output wire       busy,
-    output reg        fsm_err_pulse
+    output reg        fsm_err_p
 );
-    localparam [5:0] ST_IDLE        = 6'b000001;
-    localparam [5:0] ST_START       = 6'b000010;
-    localparam [5:0] ST_DATA        = 6'b000100;
-    localparam [5:0] ST_PARITY      = 6'b001000;
-    localparam [5:0] ST_STOP1       = 6'b010000;
-    localparam [5:0] ST_STOP2       = 6'b100000;
+    localparam [5:0] ST_IDLE   = 6'b00_0001;
+    localparam [5:0] ST_START  = 6'b00_0010;
+    localparam [5:0] ST_DATA   = 6'b00_0100;
+    localparam [5:0] ST_PARITY = 6'b00_1000;
+    localparam [5:0] ST_STOP1  = 6'b01_0000;
+    localparam [5:0] ST_STOP2  = 6'b10_0000;
 
-    // Explicit distance-two encoding. The default branch flags and recovers.
-    (* fsm_encoding = "none", keep = "true", dont_touch = "yes" *)
+    `ATTR_FSM_SAFE
     reg [5:0] state;
     reg [3:0] os_cnt;
     reg [2:0] bit_cnt;
-    reg [2:0] bit_limit;
     reg [7:0] shift_reg;
     reg       parity_bit;
     reg       cfg_par_en;
     reg       cfg_stop2;
 
     assign busy = (state != ST_IDLE);
-    wire last_stop = (os_cnt == 4'd15) &&
-                     ((state == ST_STOP2) || ((state == ST_STOP1) && !cfg_stop2));
+
+    wire last_stop  = (os_cnt == 4'd0) &&
+                      ((state == ST_STOP2) || ((state == ST_STOP1) && !cfg_stop2));
     wire load_frame = en && tx_start && tick_16x && ((state == ST_IDLE) || last_stop);
 
     function [2:0] calc_bit_limit;
@@ -77,20 +75,19 @@ module uart_tx (
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            state         <= ST_IDLE;
-            os_cnt        <= 4'd0;
-            bit_cnt       <= 3'd0;
-            bit_limit     <= 3'd7;
-            shift_reg     <= 8'd0;
-            parity_bit    <= 1'b0;
-            cfg_par_en    <= 1'b0;
-            cfg_stop2     <= 1'b0;
-            tx_pop        <= 1'b0;
-            txd           <= 1'b1;
-            fsm_err_pulse <= 1'b0;
+            state      <= ST_IDLE;
+            os_cnt     <= 4'd0;
+            bit_cnt    <= 3'd0;
+            shift_reg  <= 8'd0;
+            parity_bit <= 1'b0;
+            cfg_par_en <= 1'b0;
+            cfg_stop2  <= 1'b0;
+            tx_pop     <= 1'b0;
+            txd        <= 1'b1;
+            fsm_err_p  <= 1'b0;
         end else begin
-            tx_pop        <= 1'b0;
-            fsm_err_pulse <= 1'b0;
+            tx_pop    <= 1'b0;
+            fsm_err_p <= 1'b0;
 
             case (state)
                 ST_IDLE: begin
@@ -102,13 +99,12 @@ module uart_tx (
                 ST_START: begin
                     txd <= 1'b0;
                     if (tick_16x) begin
-                        if (os_cnt == 4'd15) begin
-                            os_cnt  <= 4'd0;
-                            bit_cnt <= 3'd0;
-                            txd     <= shift_reg[0];
-                            state   <= ST_DATA;
+                        if (os_cnt == 4'd0) begin
+                            os_cnt <= 4'd15;
+                            txd    <= shift_reg[0];
+                            state  <= ST_DATA;
                         end else begin
-                            os_cnt <= os_cnt + 4'd1;
+                            os_cnt <= os_cnt - 4'd1;
                         end
                     end
                 end
@@ -116,9 +112,9 @@ module uart_tx (
                 ST_DATA: begin
                     txd <= shift_reg[0];
                     if (tick_16x) begin
-                        if (os_cnt == 4'd15) begin
-                            os_cnt <= 4'd0;
-                            if (bit_cnt == bit_limit) begin
+                        if (os_cnt == 4'd0) begin
+                            os_cnt <= 4'd15;
+                            if (bit_cnt == 3'd0) begin
                                 if (cfg_par_en) begin
                                     txd   <= parity_bit;
                                     state <= ST_PARITY;
@@ -128,11 +124,11 @@ module uart_tx (
                                 end
                             end else begin
                                 shift_reg <= {1'b0, shift_reg[7:1]};
-                                bit_cnt   <= bit_cnt + 3'd1;
+                                bit_cnt   <= bit_cnt - 3'd1;
                                 txd       <= shift_reg[1];
                             end
                         end else begin
-                            os_cnt <= os_cnt + 4'd1;
+                            os_cnt <= os_cnt - 4'd1;
                         end
                     end
                 end
@@ -140,12 +136,12 @@ module uart_tx (
                 ST_PARITY: begin
                     txd <= parity_bit;
                     if (tick_16x) begin
-                        if (os_cnt == 4'd15) begin
-                            os_cnt <= 4'd0;
+                        if (os_cnt == 4'd0) begin
+                            os_cnt <= 4'd15;
                             txd    <= 1'b1;
                             state  <= ST_STOP1;
                         end else begin
-                            os_cnt <= os_cnt + 4'd1;
+                            os_cnt <= os_cnt - 4'd1;
                         end
                     end
                 end
@@ -153,31 +149,31 @@ module uart_tx (
                 ST_STOP1, ST_STOP2: begin
                     txd <= 1'b1;
                     if (tick_16x) begin
-                        if (os_cnt == 4'd15) begin
-                            os_cnt <= 4'd0;
+                        if (os_cnt == 4'd0) begin
+                            os_cnt <= 4'd15;
                             state  <= last_stop ? ST_IDLE : ST_STOP2;
                         end else begin
-                            os_cnt <= os_cnt + 4'd1;
+                            os_cnt <= os_cnt - 4'd1;
                         end
                     end
                 end
 
                 default: begin
-                    state         <= ST_IDLE;
-                    os_cnt        <= 4'd0;
-                    bit_cnt       <= 3'd0;
-                    txd           <= 1'b1;
-                    fsm_err_pulse <= 1'b1;
+                    fsm_err_p <= 1'b1;
+                    state     <= ST_IDLE;
+                    os_cnt    <= 4'd0;
+                    bit_cnt   <= 3'd0;
+                    txd       <= 1'b1;
                 end
             endcase
 
-            // Initial and back-to-back frames share the same load edge.
             if (load_frame) begin
                 shift_reg  <= tx_data;
-                bit_limit  <= calc_bit_limit(data_bits);
+                bit_cnt    <= calc_bit_limit(data_bits);
                 parity_bit <= calc_parity(tx_data, data_bits, parity_odd);
                 cfg_par_en <= parity_en;
                 cfg_stop2  <= stop_bits;
+                os_cnt     <= 4'd15;
                 tx_pop     <= 1'b1;
                 txd        <= 1'b0;
                 state      <= ST_START;

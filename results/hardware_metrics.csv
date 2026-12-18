@@ -1,7 +1,8 @@
-module,label,luts,lut_logic,lut_mem,ffs,latches,bram_tiles,wns_ns,whs_ns,est_fmax_mhz
-uart_apb_top,UART (APB3),491,475,16,322,0,0.0,2.709,0.13,137.16
-spi_master_apb_top,SPI Master (APB3),369,353,16,257,0,0.0,3.221,0.13,147.51
-spi_slave_apb_top,SPI Slave (APB3),325,309,16,221,0,0.0,2.97,0.13,142.25
-i2c_master_apb_top,I2C Master (APB3),811,791,20,348,0,0.0,2.353,0.13,130.77
-i2c_slave_apb_top,I2C Slave (APB3),389,373,16,213,0,0.0,4.87,0.13,194.93
-serial_subsys_apb_top,Unified Subsys (5-Core APB3),2397,2313,84,1353,0,0.0,2.353,0.13,130.77
+top,part,luts,ffs,lutram,bram,dsp,latches,ooc_wns_ns,ooc_whs_ns,ooc_fmax_mhz,io_wns_ns,io_fmax_mhz,xdcb5_warns,ooc_crit_warns,io_meth_warns,rst_clr_matched,sync_d_matched
+uart_apb,xc7a35tcpg236-1,435,308,16,0,0,0,4.369,0.130,177.59,2.658,136.20,0,0,0,2,1
+spi_master_apb,xc7a35tcpg236-1,393,266,16,0,0,0,3.956,0.130,165.45,3.051,143.91,0,0,0,2,1
+spi_slave_apb,xc7a35tcpg236-1,284,220,16,0,0,0,4.573,0.130,184.26,1.895,123.38,0,0,0,2,3
+i2c_master_apb,xc7a35tcpg236-1,858,379,20,0,0,0,2.800,0.130,138.89,2.324,130.28,0,0,0,2,2
+i2c_slave_apb,xc7a35tcpg236-1,377,240,16,0,0,0,4.595,0.130,185.01,2.693,136.86,0,0,0,2,2
+serial_subsys_apb,xc7a35tcpg236-1,2376,1410,84,0,0,0,3.255,0.130,148.26,1.556,118.43,0,0,0,2,9
+serial_subsys_apb_safe,xc7a35tcpg236-1,2490,1421,84,0,0,0,2.624,0.130,135.57,1.556,118.43,0,0,0,2,9

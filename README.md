@@ -1,97 +1,143 @@
 # UART_SPI_I2C_IP
 
-[English](README.md) · [中文](README_CN.md) · [MIT](LICENSE)
+Lean, high-Fmax, SEU-hardened, strict **IEEE 1364-2001 (Verilog-2001)** APB3 Serial Peripheral Subsystem (`UART`, `SPI Master`, `SPI Slave`, `I2C Master`, `I2C Slave`, unified in `serial_subsys_apb`), verified with a layered **UVM 1.2** testbench (**100.0% Statement / 100.0% Branch / 100.0% FEC Condition / 100.0% FSM States / 100.0% Functional Coverage / 100.0% Assertions** across 50 / 100 / 200 MHz, 8/32-bit SPI, and 306-vector SEU injection) and signed off on **Xilinx Artix-7 (`xc7a35tcpg236-1`)** in **Vivado 2022.2** (7 OOC + Virtual-IO builds + **306/306 UNISIM gate-level netlist SEU verification**).
 
-Synthesizable Verilog-2001 UART, SPI master/slave, and I2C master/slave peripherals sharing a uniform AMBA APB3 register map. Each core can be instantiated standalone or accessed through the five-slot subsystem top (`serial_subsys_apb_top`), and the repository includes a Vivado 2022.2 Artix-7 35T board demo in [`demo/`](demo/README.md).
+---
 
-## IP Cores & Artix-7 OOC Synthesis
+## 1. Architecture & Directory Layout
 
-Synthesized out-of-context in Vivado 2022.2 targeting `xc7a35tcpg236-1` at 100 MHz (`10.0 ns`), with `0` Block RAMs and `0` inferred latches across all six tops ([`results/hardware_metrics.csv`](results/hardware_metrics.csv)). Subsystem routed/OOC timing slack is `+2.353 ns` setup and `+0.130 ns` hold.
+Every RTL module follows a strict **one-module-per-file** rule in pure Verilog-2001 (zero `$clog2`, zero `$fatal`, zero SystemVerilog constructs; **0 errors, 0 warnings** under both `iverilog -g2001 -Wall` and ModelSim `vlog -vlog01compat -lint` in both default and `SERIAL_SAFE_FSM` modes):
 
-| Core | Interface | Capabilities | Artix-7 LUTs / FFs | Est. Fmax | Stmt / Branch / FSM State Cov |
-|---|---|---|---:|---:|---:|
-| `uart_apb_top` | APB3 + TX/RX | 16x 3-sample RX, 5–8b, parity/stop, BIT loopback, timeout | 491 / 322 | 137.16 MHz | 90.0% / 91.9% / 100.0% |
-| `spi_master_apb_top` | APB3 + SPI M | 4 `(CPOL,CPHA)` modes, 8/16/32b, MSB/LSB, 1–8 CS, `cs_hold`, BIT | 369 / 257 | 147.51 MHz | 98.4% / 95.1% / 100.0% |
-| `spi_slave_apb_top` | APB3 + SPI S | 4 modes, direct MISO release, CS timeout, TX underrun & abort detect | 325 / 221 | 142.25 MHz | 95.1% / 93.6% / 100.0% |
-| `i2c_master_apb_top` | APB3 + Open-Drain | Std/Fast/Fm+, cmd FIFO, ReSTART, stretch wait, `arb_lost`, timeout | 811 / 348 | 130.77 MHz | 97.4% / 94.0% / — |
-| `i2c_slave_apb_top` | APB3 + Open-Drain | 7-bit addr, 3-cycle filter, START/ReSTART/STOP, SCL stretch, timeout | 389 / 213 | 194.93 MHz | 84.0% / 87.5% / 100.0% |
-| `serial_subsys_apb_top` | APB3 (12b addr) | Integrates all 5 cores (`0x000..0x4FF`) + `pslverr` + `irq_vec[4:0]` | 2397 / 1353 | 130.77 MHz | 93.5% / 93.1% / 100.0% |
-
-![Artix-7 OOC resource and Fmax summary](docs/images/artix7_resources_fmax.png)
-
-## Architecture & Protocol Notes
-
-- All datapaths and FSMs run synchronously on `clk` behind a common [APB register bank](rtl/common/serial_apb_regs.v) and `do254_rst_sync` reset bridge (`PREADY=0` while in reset). Every protocol FSM uses one-hot encodings with minimum Hamming distance 2; illegal states recover to idle and latch `STATUS[23]`.
-- UART uses 16x oversampling with 3-sample majority voting and a fractional baud generator (`CFG[15:0]` integer + `CFG[28:21]` fractional `/256`, updated when idle). Setting `CFG[31]` and `CFG[20]` together checks both stop bits; `CTRL[3]` enables internal loopback, and `TIMEOUT` flags unread idle RX data on `STATUS[22]`.
-- SPI supports all four `(CPOL, CPHA)` modes, 1–8 chip selects (`STATUS[22]` flags out-of-range CS), `cs_hold` bursts (`CTRL[5]`), direct MISO release on raw CS deassertion, `TIMEOUT` CS-low watchdogs (`STATUS[21]`; external half-period `>= 1 + max(CFG[15:0], SYNC_STAGES)` clocks, raw `CFG[15:0]` kept in BIT mode). I2C uses split open-drain pins (`*_i`/`*_o`/`*_oe_n`), 3-cycle consensus filtering, `CFG[15:0]` values `124` / `30` / `12` at 50 MHz for 100k / 400k / 1M, clock stretching, arbitration detection, and a 9-clock bus-clear command (`TX_DATA=0x2000` or `CTRL=0x61`).
-
-Full block diagrams, timing details, and CSR bitfields are documented in [`docs/do254/HDD_ARCHITECTURE.md`](docs/do254/HDD_ARCHITECTURE.md).
-
-## APB3 Register Map
-
-In `serial_subsys_apb_top`, `paddr[11:8]` decodes `0x000` UART, `0x100` SPI master, `0x200` SPI slave, `0x300` I2C master, and `0x400` I2C slave (`0x500..0xFFF` return `PSLVERR=1`).
-
-| Offset | Register | Access | Summary |
-|---|---|---|---|
-| `0x00` | `IP_ID` | RO | Core ID (`0x55410100`, `0x53500100`, `0x53530100`, `0x49320100`, `0x49530100`) |
-| `0x04` | `CTRL` | RW | `[0]` enable, `[1]` TX flush, `[2]` RX flush, `[3]` loopback, `[4]` clear counters, `[5]` mode option, `[6]` I2C master bus-clear |
-| `0x08` | `CFG` | RW | Baud/prescale divider and frame, polarity, or slave address bits |
-| `0x0C` | `STATUS` | RO | `[1:0]` busy / bus active, `[9:2]` FIFO watermarks, `[23:16]` sticky errors (`[23]` = `fsm_err`) |
-| `0x10` | `ERR_CLR` | W1C | Write 1 to clear corresponding `STATUS[23:16]` bit |
-| `0x14` | `IRQ_EN` | RW | Interrupt mask (`[7]` err, `[6]` idle/timeout, `[5:0]` FIFO watermarks) |
-| `0x18` | `IRQ_STAT` | RO | `[15:8]` raw IRQs, `[7:0]` masked IRQs |
-| `0x1C` | `FIFO_LVL` | RO | `{tx_count[15:0], rx_count[15:0]}` |
-| `0x20` | `TX_DATA` | WO | TX FIFO push (I2C master accepts `{cmd[12:8], data[7:0]}` or `0x2000` bus-clear) |
-| `0x24` | `RX_DATA` | RO | RX FIFO pop |
-| `0x28` | `ERR_CNT` | RO | Saturating 16-bit error counters |
-| `0x2C` | `TIMEOUT` | RW | 32-bit timeout threshold in `clk` cycles (`0` disables monitoring) |
-
-## Interface timing
-
-Read the timing diagrams before connecting the ports. [All diagrams (17)](docs/TIMING_DIAGRAMS.md) · [WaveJSON](docs/timing/src/)
-
-### [UART-01 · UART transmit / 8N1](docs/TIMING_DIAGRAMS.md#uart-01)
-
-![UART-01 · UART transmit / 8N1](docs/timing/svg/uart-01.svg)
-
-Each column is one bit time, not one clk. Start drives low. The eight data bits are sent least significant first. Stop and idle are both high. A TX FIFO write queues a word; it is not the start edge.
-
-### [SPI-01 · SPI mode 0 / full duplex](docs/TIMING_DIAGRAMS.md#spi-01)
-
-![SPI-01 · SPI mode 0 / full duplex](docs/timing/svg/spi-01.svg)
-
-Sample on rising edges; shift on falling edges. D7 must already be valid at the first leading edge.
-
-### [I2C-03 · Register read / repeated START](docs/TIMING_DIAGRAMS.md#i2c-03)
-
-![I2C-03 · Register read / repeated START](docs/timing/svg/i2c-03.svg)
-
-Queue 05A4, 0420, 05A5 and 1A00. Sr changes direction without STOP. The slave supplies D1. The master releases SDA on the ninth clock (NACK), then issues STOP. Read D1 from RX_DATA once available.
-
-## Vivado 2022.2 Board Demo
-
-Open [`demo/prj/serial_demo.xpr`](demo/prj/serial_demo.xpr) for the DaVinci Pro A7-A 35T (`xc7a35tfgg484-2`, 50 MHz), or rebuild from `demo/` with `vivado -mode batch -source build.tcl` and verify the local backend using `python -B demo/sim/check.py`. Nine FPGA bitstreams matched simulation across 5,828 records (including 360 UART glitch checks, 2,728 SPI checks, 171 I2C checks, and 480/504 UART CH340/on-chip rate sweeps).
-
-See [demo/README.md](demo/README.md), [demo/STANDALONE.md](demo/STANDALONE.md), [demo/rev4/README.md](demo/rev4/README.md), [demo/measurements/groups.csv](demo/measurements/groups.csv), [demo/measurements/comparison.csv](demo/measurements/comparison.csv), and [demo/measurements/bus_comparison.csv](demo/measurements/bus_comparison.csv).
-
-## Verification & Quick Start
-
-- ModelSim SE-64 10.5 ([`scripts/run_sim.ps1`](scripts/run_sim.ps1)): All eight suites (`tb_uart`, `tb_spi`, `tb_i2c`, `tb_i2c_recovery`, `tb_uart_spi_limits`, `tb_bus_timing`, `tb_serial_edges`, and `serial_uvm_tb` at 100.00% APB functional coverage) pass ([`results/regression.txt`](results/regression.txt)), reaching 93.5% statement (`852/911`), 93.1% branch (`499/536`), and 100.0% recognized FSM state (`26/26`) coverage ([`results/coverage_summary.txt`](results/coverage_summary.txt)).
-- Extended UVM suites: 240 UART, 2,448 SPI, and 123 I2C matrix combinations pass at 50 MHz ([`tb/uvm_matrix/README.md`](tb/uvm_matrix/README.md), [`results/bus_matrix`](results/bus_matrix)), alongside 280 SPI and 48 I2C boundary cases ([`tb/uvm_edges/bus_edges.sv`](tb/uvm_edges/bus_edges.sv)).
-- Post-synthesis & formal checks: 294/294 single-bit netlist FSM state flips recovered cleanly in Icarus + UNISIM ([`scripts/check_fsm.py`](scripts/check_fsm.py), [`results/fsm_netlist.txt`](results/fsm_netlist.txt)), Yosys SAT induction passed on shared blocks ([`results/formal_summary.txt`](results/formal_summary.txt)), and 14/14 mutation checks triggered within 10 steps ([`results/mutation_summary.txt`](results/mutation_summary.txt)).
-
-Requires ModelSim SE-64, Vivado 2022.2, Icarus Verilog, Python 3.9+ (`numpy`, `matplotlib`), and Yosys / `yowasp-yosys`:
-
-```powershell
-.\scripts\check_cleanroom.ps1   # Clean-room token scan + Markdown check + iverilog -Wall
-.\scripts\run_sim.ps1           # Eight ModelSim suites and merged vcover report
-.\scripts\run_synth.ps1         # Vivado Artix-7 OOC synthesis + netlist FSM check
-python scripts/run_formal.py    # SAT induction on shared RTL blocks
-python scripts/run_mutation.py  # Fault sensitivity on formal properties
+```text
+UART_SPI_I2C_IP/
+├── rtl/
+│   ├── common/
+│   │   ├── synth_attrs.vh        # Portable ASYNC_REG / RAM / `SERIAL_SAFE_FSM attributes
+│   │   ├── rst_sync.v            # Async-assert, sync-deassert reset synchronizer
+│   │   ├── sync_1bit.v           # Strictly 1-bit CDC input synchronizer
+│   │   ├── glitch_filter.v       # Exact STAGES-cycle consensus filter
+│   │   ├── sync_fifo.v           # Registered-output FWFT FIFO (breaks RAMD32->LUT path)
+│   │   └── apb_reg_if.v          # Zero-wait registered APB3 CSR bank (0x00..0x2C, 9-bit W1C EVT/IRQ)
+│   ├── uart/                     # uart_baud_gen (8-bit frac), uart_tx, uart_rx, uart_core, uart_apb
+│   ├── spi/                      # spi_master_core/apb, spi_slave_core/apb
+│   ├── i2c/                      # i2c_master_core/apb, i2c_slave_core/apb
+│   └── serial_subsys_apb.v       # 5-slot APB3 subsystem top (single shared rst_sync)
+├── constraints/
+│   └── serial_ip_scoped.xdc      # Portable cell-first XDC (0 XDCB-5, 0 TIMING-11, 0 Meth violations)
+├── tb/                           # Layered UVM 1.2 TB (interfaces, seu_if, RAL, 4 VIP agents, env, 8 tests)
+├── scripts/
+│   ├── run_uvm.ps1               # Dual-mode Verilog-2001 lint + 13-config UVM 1.2 regression + coverage
+│   ├── synth_ooc.tcl             # Vivado 2022.2 Artix-7 7-build OOC + Virtual-IO + funcsim netlist export
+│   ├── check_fsm_seu.py          # Static netlist audit + 306-vector Vivado UNISIM gate-level SEU campaign
+│   └── run_synth.ps1             # End-to-end Vivado synthesis + UNISIM gate-level SEU launcher
+└── results/
+    ├── uvm_coverage_totals.txt   # Merged RTL code + functional + assertion coverage totals (100% SBC/FSM/CVG/SVA)
+    ├── uvm_coverage_summary.txt  # Per-file RTL code coverage breakdown
+    ├── uvm_func_coverage.txt     # Merged UVM covergroup report (112/112 bins = 100.0%)
+    ├── hardware_metrics.csv      # Vivado Artix-7 7-build utilization, OOC & IO timing, methodology CSV
+    └── seu_netlist_report.txt    # 306/306 Vivado UNISIM gate-level SEU verification report
 ```
 
-## Documentation & References
+### Key Architectural Highlights
 
-- DO-254 docs: [HRD](docs/do254/HRD_REQUIREMENTS.md) · [HDD](docs/do254/HDD_ARCHITECTURE.md) · [HVP](docs/do254/HVP_VERIFICATION_PLAN.md) · [HRVM](docs/do254/HRVM_TRACEABILITY.md) · [Coding Standard](docs/do254/CODING_STANDARD.md)
-- Standards: RTCA DO-254 / EUROCAE ED-80 (2000); ARM AMBA 3 APB v1.0 (IHI 0024B); NXP UM10204 Rev. 7.0 (2021); Motorola M68HC11 SPI Reference; C. E. Cummings, SNUG Boston 2008.
-- License: [MIT License](LICENSE)
+| Area | Design & Verification Features |
+|------|-------------------------------|
+| **SEU Hardening (`SERIAL_SAFE_FSM`)** | All 6 FSMs (`uart_tx`, `uart_rx`, `spi_master_core`, `spi_slave_core`, `i2c_master_core`, `i2c_slave_core`) use distance-2 one-hot encoding. Default build lets Vivado optimize freely with `fsm_safe_state = "default_state"`. Defining `` `SERIAL_SAFE_FSM `` locks `(* fsm_encoding = "none", keep = "true", dont_touch = "yes" *)`, guaranteeing 1-cycle recovery to `ST_IDLE`, safe bus release, and `EVT_STAT[8]` (`FSM_ERR`) W1C + `IRQ_EN[8]` reporting even when `en == 0`. |
+| **FIFO & APB3** | Registered-output FWFT `sync_fifo` breaks `RAMD32 -> LUT` critical paths; `apb_reg_if` captures reads in `SETUP` phase for 0-wait registered `prdata`/`pslverr`; atomic same-cycle W1C `EVT_STAT[8:0]` & WO `CTRL` pulses; edge-triggered W1C `xfer_done` eliminates un-clearable `~busy` level IRQs. |
+| **UART** | Preloaded 17-bit down-counter with **8-bit Bresenham fractional divider (`baud_frac[7:0]`, 1/256 step)** and immediate dynamic-change reload; dead-code-free early false-start glitch rejection; `!rx_busy`-gated 32-bit RX idle timeout. |
+| **SPI Master / Slave** | True `cs_hold` across empty TX FIFO; zero-gap bursts; dynamic target/CPOL switch safety; parameterized `SETUP_MIN = 2*SYNC_STAGES+1`; falling-edge-only `spi_slave` entry; full 32-bit `idle_fill` in `CFG2`; verified at both 8-bit and 32-bit word widths. |
+| **I2C Master / Slave** | Frequency-independent asymmetric `{high_half, low_half}` 16-bit timing (zero 50 MHz hardcoding, meets NXP UM10204 at 50/100/200 MHz); full multi-master clock sync (`peer_fall`) & arbitration (TX bit, `qphase=2` late pull-down on TX & Read-ACK, bounded `ST_STOP_WAIT` zero deadlock); `scl_prev`-qualified `start_det`/`stop_det`; post-reset `mon_armed` settle window; dedicated `CTRL[5]` 9-pulse `bus_clear`; `i2c_slave` with programmable 8-bit `tsu_dat_cycles` and global active-state 32-bit watchdog. |
+| **Subsystem & XDC** | Single shared `rst_sync` with uniform `pready` reset blocking across mapped and unmapped slots and registered `slot_q`/`pslverr` decode; portable cell-first `serial_ip_scoped.xdc` achieving **0 `XDCB-5`**, **0 `TIMING-11`**, **0 methodology violations**. |
+
+---
+
+## 2. Memory Map & Register Map
+
+### Subsystem Slot Map (`serial_subsys_apb`, `paddr[11:0]`)
+
+| Slot | Base Address | Peripheral | `IP_ID` (`0x00`) |
+|------|--------------|------------|------------------|
+| 0 | `0x000` | `uart_apb` | `0x5541_0200` |
+| 1 | `0x100` | `spi_master_apb` | `0x5350_0200` |
+| 2 | `0x200` | `spi_slave_apb` | `0x5353_0200` |
+| 3 | `0x300` | `i2c_master_apb` | `0x4932_0200` |
+| 4 | `0x400` | `i2c_slave_apb` | `0x4953_0200` |
+
+Unmapped slots (`paddr[11:8] >= 5`) return `prdata = 32'h0` and `pslverr = 1'b1`.
+
+### Uniform Per-Peripheral Register Map (`0x00` .. `0x2C`)
+
+| Offset | Name | Access | Description |
+|--------|------|--------|-------------|
+| `0x00` | `IP_ID` | RO | Peripheral signature |
+| `0x04` | `CTRL` | RW / WO | `[0]` `en`; `[1]` `tx_flush` (WO); `[2]` `rx_flush` (WO); `[3]` `loopback` (UART/SPIM); `[4]` `cs_hold` (SPIM) / `stop_on_nack` (I2CM) / `stretch_en` (I2CS); `[5]` `bus_clear` (I2CM WO) |
+| `0x08` | `CFG` | RW | UART: `{baud_frac[7:0], 3'd0, stop2, parity_odd, parity_en, data_bits[1:0], baud_div[15:0]}`<br>SPIM: `{10'd0, cs_sel[2:0], lsb, cpha, cpol, sclk_div[15:0]}`<br>SPIS: `{29'd0, lsb, cpha, cpol}`<br>I2CM: `{high_half[15:0], low_half[15:0]}`<br>I2CS: `{16'd0, tsu_dat[7:0], 1'b0, own_addr[6:0]}` |
+| `0x0C` | `STATUS` | RO | `[0]` `busy` (`tx_busy` on UART); `[1]` `bus_busy` (I2CM) / `rx_busy` (UART); `[5:2]` `{rx_full, rx_empty, tx_full, tx_empty}`; `[9:6]` `{rx_afull, rx_aempty, tx_afull, tx_aempty}` |
+| `0x10` | `EVT_STAT` | RW1C | `[0]` `xfer_done` (UART: `rx_idle_to`); `[1]` `tx_ovf`; `[2]` `rx_ovf`; `[3]` `rx_udf`; `[7:4]` protocol sticky events; **`[8]` `fsm_err` (SEU illegal state)** |
+| `0x14` | `IRQ_EN` | RW | `[0]` `tx_empty`; `[1]` `tx_aempty`; `[2]` `rx_nempty`; `[3]` `rx_afull`; `[4]` `rx_full`; `[5]` `xfer_done/rx_to`; `[6]` `fifo_err`; `[7]` `proto_err`; **`[8]` `fsm_err`** |
+| `0x18` | `IRQ_STAT` | RO | `{7'd0, irq_raw[8:0], 7'd0, irq_masked[8:0]}` (`irq = |irq_masked`) |
+| `0x1C` | `FIFO_LVL` | RO | `[31:16]` `tx_count`, `[15:0]` `rx_count` |
+| `0x20` | `TX_DATA` | WO | Push TX word (I2CM cmd: `[12] nack_rd, [11] stop, [10] wr, [9] rd, [8] start, [7:0] data`) |
+| `0x24` | `RX_DATA` | RO | Atomic pop RX word (empty read returns `0` and latches `rx_udf`) |
+| `0x28` | `TIMEOUT` | RW | 32-bit cycle watchdog (`0` = disabled) |
+| `0x2C` | `CFG2` | RW | SPIS: full 32-bit `idle_fill` word transmitted on TX underrun |
+
+### Frequency-Independent I2C Master Timing Formula (`CFG`)
+
+For any system clock frequency `F_clk` (verified live at **50 MHz, 100 MHz, and 200 MHz** under NXP UM10204 assertions):
+
+- `low_half  = round(t_LOW  * F_clk / 2)` (clamped to `>= FB_LAT + 2`)
+- `high_half = round(t_HIGH * F_clk / 2)` (clamped to `>= FB_LAT + 2`)
+- `t_SCL ≈ 2 * (low_half + high_half) / F_clk`
+
+Example presets at `F_clk = 100 MHz`:
+- **100 kHz Standard-mode**: `low_half = 250`, `high_half = 250` (`CFG = 32'h00FA_00FA`, reset default)
+- **400 kHz Fast-mode**: `low_half = 70`, `high_half = 55` (`CFG = 32'h0037_0046`)
+- **1 MHz Fast-mode Plus**: `low_half = 28`, `high_half = 22` (`CFG = 32'h0016_001C`)
+
+---
+
+## 3. UVM 1.2 Verification Summary (100% Code & Functional Coverage)
+
+Run dual-mode strict Verilog-2001 lint + 13-configuration UVM 1.2 regression + coverage merge:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_uvm.ps1
+```
+
+- **Strict Verilog-2001 Lint**: `iverilog -g2001 -Wall` & ModelSim `vlog -vlog01compat -lint` (**0 errors, 0 warnings** in both default and `SERIAL_SAFE_FSM` modes).
+- **UVM 1.2 Regression**: **13 / 13 configurations PASSED** (`50 MHz / 100 MHz / 200 MHz`, `8-bit & 32-bit SPI`, `0 UVM_ERROR`, `0 UVM_FATAL`, `0 APB3 SVA violations`, `0 NXP UM10204 timing violations`):
+  - `tc_reg_ral`, `tc_uart_rand` (50/100/200 MHz), `tc_spi_rand` (8-bit & 32-bit), `tc_i2c_master_rand` (50/100/200 MHz), `tc_i2c_slave_rand`, `tc_fifo_irq_race`, `tc_subsys_stress`, `tc_fsm_seu` (306-vector SEU).
+- **Merged Coverage (Zero Exclusions)** — see `results/uvm_coverage_totals.txt`:
+  - **RTL Statements (by file)**: **100.0%** (`916 / 916`)
+  - **RTL Branches (by file)**: **100.0%** (`514 / 514`)
+  - **RTL FEC Condition Terms (by file)**: **100.0%** (`112 / 112`)
+  - **FSM States**: **100.0%** (`42 / 42`)
+  - **UVM Functional Covergroups**: **100.0%** (`112 / 112` bins across 4 covergroups)
+  - **Protocol Assertions**: **100.0%** (`5 / 5`)
+
+---
+
+## 4. Vivado 2022.2 Artix-7 (`xc7a35tcpg236-1`) & UNISIM Gate-Level SEU Sign-Off
+
+Run all 7 Vivado builds (OOC + 2.0 ns Virtual-IO timing & methodology + `SERIAL_SAFE_FSM` netlist export) followed by the 306-vector UNISIM gate-level SEU fault-injection campaign:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run_synth.ps1
+```
+
+| Build Target | LUT | FF | LUTRAM | BRAM / DSP / Latch | OOC WNS / Fmax | IO-Constrained WNS / Fmax (2 ns I/O) | `XDCB-5` / CritWarn / Meth(IO) |
+|---|---|---|---|---|---|---|---|
+| `uart_apb` | 435 | 308 | 16 | 0 / 0 / 0 | `+4.369 ns` / **177.59 MHz** | `+2.658 ns` / **136.20 MHz** | **0 / 0 / 0** |
+| `spi_master_apb` | 393 | 266 | 16 | 0 / 0 / 0 | `+3.956 ns` / **165.45 MHz** | `+3.051 ns` / **143.91 MHz** | **0 / 0 / 0** |
+| `spi_slave_apb` | 284 | 220 | 16 | 0 / 0 / 0 | `+4.573 ns` / **184.26 MHz** | `+1.895 ns` / **123.38 MHz** | **0 / 0 / 0** |
+| `i2c_master_apb` | 858 | 379 | 20 | 0 / 0 / 0 | `+2.800 ns` / **138.89 MHz** | `+2.324 ns` / **130.28 MHz** | **0 / 0 / 0** |
+| `i2c_slave_apb` | 377 | 240 | 16 | 0 / 0 / 0 | `+4.595 ns` / **185.01 MHz** | `+2.693 ns` / **136.86 MHz** | **0 / 0 / 0** |
+| `serial_subsys_apb` | **2376** | **1410** | 84 | 0 / 0 / 0 | `+3.255 ns` / **148.26 MHz** | `+1.556 ns` / **118.43 MHz** | **0 / 0 / 0** |
+| `serial_subsys_apb_safe` (`SERIAL_SAFE_FSM=1`) | **2490** | **1421** | 84 | 0 / 0 / 0 | `+2.624 ns` / **135.57 MHz** | `+1.556 ns` / **118.43 MHz** | **0 / 0 / 0** |
+
+- **Hold Timing**: `WHS = +0.130 ns` across all 7 builds; exact async-pin XDC matching (`rst_clr_matched = 2`, `sync_d_matched = 9` on subsystem builds).
+- **UNISIM Gate-Level SEU Campaign** (`results/seu_netlist_report.txt`, zero behavioral RTL linked):
+  - **Static Netlist Audit**: All 6 FSMs preserve exact `FDPE`/`FDCE` one-hot `state_reg[0..W-1]`; all 5 `apb_reg_if` instances preserve `FDCE evt_stat_reg[8]`.
+  - **Phase A**: **294 / 294** exhaustive single-bit flip vectors PASSED (both `en=0` and `en=1`), verifying 1-cycle recovery to `ST_IDLE`, safe bus release, `EVT_STAT[8]` + `irq_vec` + `irq_any` + W1C clear.
+  - **Phase B**: **12 / 12** live active-transfer SEU injections PASSED (0-hot & 2-hot across all 6 FSMs).

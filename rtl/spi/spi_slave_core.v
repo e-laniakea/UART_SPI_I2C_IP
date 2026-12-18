@@ -1,19 +1,18 @@
 `timescale 1ns/1ps
+`include "synth_attrs.vh"
 // =============================================================================
-// Module : spi_slave_core
-// Purpose: System-clock-synchronous SPI Slave with 2-FF synchronizers on
-//          CS_n, SCLK, and MOSI (no derived SCLK clock domain). Supports all 4
-//          (CPOL, CPHA) modes, MSB/LSB-first, TX/RX FWFT FIFOs, MISO tri-state
-//          enable, TX underrun / RX overrun flags, clean CS abort, and SEU
-//          FSM fault recovery. Requires f_clk >= 8 * f_sclk at pins (>= 12 * f_sclk
-//          when paired with 2-FF-synced spi_master_core).
-// Requirements: REQ-SPIS-001..006
-// Compatible: Verilog-2001 / Vivado / ModelSim / Icarus Verilog
+// Module  : spi_slave_core
+// Purpose : System-clock-synchronous SPI Slave supporting all 4 (CPOL, CPHA)
+//           modes, 8/16/32-bit words, MSB/LSB-first, registered-output FWFT
+//           FIFOs, falling-edge CS entry (no mid-frame join), fast raw-CS
+//           MISO tri-state release, TX underrun / CS abort detection, and
+//           preloaded 32-bit down-counter CS watchdog.
+// Standard: IEEE 1364-2001 (Verilog-2001)
 // =============================================================================
-module spi_slave_core_ext #(
-    parameter integer DATA_WIDTH  = 8,
-    parameter integer FIFO_DEPTH  = 16,
-    parameter integer SYNC_STAGES = 2
+module spi_slave_core #(
+    parameter DATA_WIDTH  = 8,
+    parameter FIFO_ADDR_W = 4,
+    parameter SYNC_STAGES = 2
 ) (
     input  wire                  clk,
     input  wire                  rst_n,
@@ -22,19 +21,19 @@ module spi_slave_core_ext #(
     input  wire                  en,
     input  wire                  tx_fifo_flush,
     input  wire                  rx_fifo_flush,
-    input  wire                  err_cnt_clr,
     input  wire                  cpol,
     input  wire                  cpha,
     input  wire                  lsb_first,
     input  wire [DATA_WIDTH-1:0] idle_fill,
+    input  wire [31:0]           timeout_cycles,
 
-    // FIFO Data Interface
+    // FIFO data interface
     input  wire                  tx_wr_en,
     input  wire [DATA_WIDTH-1:0] tx_wr_data,
     input  wire                  rx_rd_en,
     output wire [DATA_WIDTH-1:0] rx_rd_data,
 
-    // Status & sticky error interface
+    // Status & single-cycle event pulses
     output wire                  busy,
     output wire                  tx_full,
     output wire                  tx_empty,
@@ -46,46 +45,34 @@ module spi_slave_core_ext #(
     output wire                  rx_almost_empty,
     output wire [15:0]           tx_count,
     output wire [15:0]           rx_count,
-    input  wire [7:0]            err_clr,    // W1C: [0]tx_ovf [1]rx_ovf [2]rx_udf [3]tx_udf [4]abort [5]timeout [7]fsm
-    output reg  [7:0]            err_status,
-    output reg  [15:0]           tx_udf_cnt,
-    output reg  [15:0]           rx_ovf_cnt,
+    output wire [8:0]            evt_pulse, // [0]done [1]tx_ovf [2]rx_ovf [4]tx_udf [5]abort [6]timeout [8]fsm_err
 
-    // Physical SPI Slave Pins
+    // Physical SPI pins
     input  wire                  spi_cs_n,
     input  wire                  spi_sclk,
     input  wire                  spi_mosi,
     output reg                   spi_miso_o,
-    output wire                  spi_miso_oe_n,
-    input  wire [31:0]           timeout_cycles // synchronized CS-low budget, zero disables
+    output wire                  spi_miso_oe_n
 );
-    localparam integer CNT_W = $clog2(FIFO_DEPTH + 1);
-    localparam integer BIT_W = $clog2(DATA_WIDTH + 1);
+    localparam CNT_W          = FIFO_ADDR_W + 1;
+    localparam [5:0] LAST_BIT = DATA_WIDTH - 1;
 
-    localparam [1:0] ST_IDLE        = 2'b01;
-    localparam [1:0] ST_ACTIVE      = 2'b10;
-
-    // synthesis translate_off
-    initial begin
-        if (!(DATA_WIDTH == 8 || DATA_WIDTH == 16 || DATA_WIDTH == 32))
-            $fatal(1, "spi_slave_core: DATA_WIDTH (%0d) must be 8, 16, or 32", DATA_WIDTH);
-    end
-    // synthesis translate_on
+    localparam [1:0] ST_IDLE   = 2'b01;
+    localparam [1:0] ST_ACTIVE = 2'b10;
 
     wire cs_n_sync, sclk_sync, mosi_sync;
 
-    do254_sync_ff #(.WIDTH(1), .STAGES(SYNC_STAGES), .RESET_VAL(1)) u_cs_sync (
+    sync_1bit #(.STAGES(SYNC_STAGES), .RESET_VAL(1'b1)) u_cs_sync (
         .clk(clk), .rst_n(rst_n), .din(spi_cs_n), .dout(cs_n_sync)
     );
-    do254_sync_ff #(.WIDTH(1), .STAGES(SYNC_STAGES), .RESET_VAL(0)) u_sclk_sync (
+    sync_1bit #(.STAGES(SYNC_STAGES), .RESET_VAL(1'b0)) u_sclk_sync (
         .clk(clk), .rst_n(rst_n), .din(spi_sclk), .dout(sclk_sync)
     );
-    do254_sync_ff #(.WIDTH(1), .STAGES(SYNC_STAGES), .RESET_VAL(0)) u_mosi_sync (
+    sync_1bit #(.STAGES(SYNC_STAGES), .RESET_VAL(1'b0)) u_mosi_sync (
         .clk(clk), .rst_n(rst_n), .din(spi_mosi), .dout(mosi_sync)
     );
 
-    reg sclk_d;
-    reg cs_n_d;
+    reg sclk_d, cs_n_d;
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             sclk_d <= 1'b0;
@@ -96,42 +83,41 @@ module spi_slave_core_ext #(
         end
     end
 
+    wire cs_fall    =  cs_n_d & ~cs_n_sync;
+    wire cs_settled = ~cs_n_d & ~cs_n_sync;
     wire sclk_rise  = ~sclk_d &  sclk_sync;
     wire sclk_fall  =  sclk_d & ~sclk_sync;
-    // Keep the selected mode stable until deselection.
-    reg cfg_cpol, cfg_cpha, cfg_lsb;
-    wire cs_settled = !cs_n_sync && !cs_n_d;
-    wire lead_edge  = cfg_cpol ? sclk_fall : sclk_rise;
-    wire trail_edge = cfg_cpol ? sclk_rise : sclk_fall;
-    wire sample_edge = cs_settled & (cfg_cpha ? trail_edge : lead_edge);
-    wire shift_edge  = cs_settled & (cfg_cpha ? lead_edge  : trail_edge);
 
-    // Explicit distance-two encoding. The default branch flags and recovers.
-    (* fsm_encoding = "none", keep = "true", dont_touch = "yes" *)
-    reg [1:0] state;
-    reg [BIT_W-1:0]      bit_cnt;
+    `ATTR_FSM_SAFE
+    reg [1:0]            state;
+    reg                  cfg_cpol, cfg_cpha, cfg_lsb;
+    reg [5:0]            bit_cnt;
     reg [DATA_WIDTH-1:0] tx_shreg;
     reg [DATA_WIDTH-1:0] rx_shreg;
     reg                  tx_pop;
     reg                  word_has_data;
     reg                  rx_push;
     reg [DATA_WIDTH-1:0] rx_push_data;
-    reg                  tx_underrun_p;
+    reg                  tx_udf_p;
     reg                  abort_p;
     reg                  fsm_err_p;
 
+    wire lead_edge   = cfg_cpol ? sclk_fall : sclk_rise;
+    wire trail_edge  = cfg_cpol ? sclk_rise : sclk_fall;
+    wire sample_edge = cs_settled & (cfg_cpha ? trail_edge : lead_edge);
+    wire shift_edge  = cs_settled & (cfg_cpha ? lead_edge  : trail_edge);
+
     wire [DATA_WIDTH-1:0] tx_fifo_dout;
     wire                  tx_available = !tx_empty && !tx_fifo_flush;
-    wire [DATA_WIDTH-1:0] next_word = tx_available ? tx_fifo_dout : idle_fill;
+    wire [DATA_WIDTH-1:0] next_word    = tx_available ? tx_fifo_dout : idle_fill;
     wire                  tx_fifo_ovf;
     wire                  rx_fifo_ovf;
-    wire                  rx_fifo_udf;
     wire [CNT_W-1:0]      tx_cnt_raw;
     wire [CNT_W-1:0]      rx_cnt_raw;
 
-    do254_sync_fifo #(
+    sync_fifo #(
         .DATA_WIDTH (DATA_WIDTH),
-        .DEPTH      (FIFO_DEPTH)
+        .ADDR_W     (FIFO_ADDR_W)
     ) u_tx_fifo (
         .clk          (clk),
         .rst_n        (rst_n),
@@ -149,9 +135,9 @@ module spi_slave_core_ext #(
         .count        (tx_cnt_raw)
     );
 
-    do254_sync_fifo #(
+    sync_fifo #(
         .DATA_WIDTH (DATA_WIDTH),
-        .DEPTH      (FIFO_DEPTH)
+        .ADDR_W     (FIFO_ADDR_W)
     ) u_rx_fifo (
         .clk          (clk),
         .rst_n        (rst_n),
@@ -165,40 +151,38 @@ module spi_slave_core_ext #(
         .almost_full  (rx_almost_full),
         .almost_empty (rx_almost_empty),
         .overflow     (rx_fifo_ovf),
-        .underflow    (rx_fifo_udf),
+        .underflow    (),
         .count        (rx_cnt_raw)
     );
 
     assign busy          = (state != ST_IDLE);
-    // Raw deselect is a direct output-disable path only. Drive is enabled
-    // after synchronized selection and after the first word is registered.
     assign spi_miso_oe_n = spi_cs_n | cs_n_sync | ~en | (state != ST_ACTIVE);
     assign tx_count      = {{(16 - CNT_W){1'b0}}, tx_cnt_raw};
     assign rx_count      = {{(16 - CNT_W){1'b0}}, rx_cnt_raw};
+
+    reg busy_d;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) busy_d <= 1'b0;
+        else        busy_d <= busy;
+    end
+    wire xfer_done_p = busy_d && !busy;
 
     wire [DATA_WIDTH-1:0] rx_next = cfg_lsb ?
         {mosi_sync, rx_shreg[DATA_WIDTH-1:1]} :
         {rx_shreg[DATA_WIDTH-2:0], mosi_sync};
 
-    // Do not restart or consume additional data while a timed-out CS stays low.
-    reg [31:0] cs_cycles;
-    reg        wait_deselect;
-    wire [31:0] cs_next = cs_cycles + 32'd1;
-    wire timeout_hit = (state == ST_ACTIVE) && en && !cs_n_sync &&
-                       (timeout_cycles != 0) && (cs_next >= timeout_cycles);
+    // Preloaded 32-bit down-counter for CS-low watchdog
+    reg  [31:0] cs_to_cnt;
+    wire        timeout_hit = (state == ST_ACTIVE) && en && !cs_n_sync &&
+                              (timeout_cycles != 32'd0) && (cs_to_cnt <= 32'd1);
+
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            cs_cycles     <= 32'd0;
-            wait_deselect <= 1'b0;
-        end else begin
-            if (cs_n_sync)
-                wait_deselect <= 1'b0;
-            else if (timeout_hit)
-                wait_deselect <= 1'b1;
-            if ((state != ST_ACTIVE) || (timeout_cycles == 0))
-                cs_cycles <= 32'd0;
-            else
-                cs_cycles <= cs_next;
+            cs_to_cnt <= 32'd0;
+        end else if ((state != ST_ACTIVE) || (timeout_cycles == 32'd0)) begin
+            cs_to_cnt <= timeout_cycles;
+        end else if (cs_to_cnt > 32'd1) begin
+            cs_to_cnt <= cs_to_cnt - 32'd1;
         end
     end
 
@@ -208,7 +192,7 @@ module spi_slave_core_ext #(
             cfg_cpol      <= 1'b0;
             cfg_cpha      <= 1'b0;
             cfg_lsb       <= 1'b0;
-            bit_cnt       <= {BIT_W{1'b0}};
+            bit_cnt       <= 6'd0;
             tx_shreg      <= {DATA_WIDTH{1'b0}};
             rx_shreg      <= {DATA_WIDTH{1'b0}};
             tx_pop        <= 1'b0;
@@ -216,59 +200,60 @@ module spi_slave_core_ext #(
             rx_push       <= 1'b0;
             rx_push_data  <= {DATA_WIDTH{1'b0}};
             spi_miso_o    <= 1'b0;
-            tx_underrun_p <= 1'b0;
+            tx_udf_p      <= 1'b0;
             abort_p       <= 1'b0;
             fsm_err_p     <= 1'b0;
         end else begin
-            tx_pop        <= 1'b0;
-            rx_push       <= 1'b0;
-            tx_underrun_p <= 1'b0;
-            abort_p       <= 1'b0;
-            fsm_err_p     <= 1'b0;
+            tx_pop    <= 1'b0;
+            rx_push   <= 1'b0;
+            tx_udf_p  <= 1'b0;
+            abort_p   <= 1'b0;
+            fsm_err_p <= 1'b0;
 
             case (state)
                 ST_IDLE: begin
-                    bit_cnt <= {BIT_W{1'b0}};
-                    if (en && !cs_n_sync && !wait_deselect) begin
-                        cfg_cpol <= cpol;
-                        cfg_cpha <= cpha;
-                        cfg_lsb  <= lsb_first;
-                        rx_shreg <= {DATA_WIDTH{1'b0}};
+                    bit_cnt <= 6'd0;
+                    // Only enter on synchronized falling CS edge (prevents mid-frame join)
+                    if (en && cs_fall) begin
+                        cfg_cpol      <= cpol;
+                        cfg_cpha      <= cpha;
+                        cfg_lsb       <= lsb_first;
+                        rx_shreg      <= {DATA_WIDTH{1'b0}};
                         word_has_data <= tx_available;
                         tx_shreg      <= next_word;
-                        spi_miso_o    <= !cpha && (lsb_first ? next_word[0] : next_word[DATA_WIDTH-1]);
-                        state <= ST_ACTIVE;
+                        spi_miso_o    <= (!cpha) ? (lsb_first ? next_word[0] : next_word[DATA_WIDTH-1]) : 1'b0;
+                        state         <= ST_ACTIVE;
                     end
                 end
 
                 ST_ACTIVE: begin
                     if (!en || cs_n_sync || timeout_hit) begin
-                        if (bit_cnt != {BIT_W{1'b0}})
+                        if (cs_n_sync && (bit_cnt != 6'd0)) begin
                             abort_p <= 1'b1;
+                        end
                         state <= ST_IDLE;
                     end else begin
-                        // Invalidate a previously peeked FIFO head before
-                        // a later sample can pop a newly queued replacement.
-                        if (tx_fifo_flush)
+                        if (tx_fifo_flush) begin
                             word_has_data <= 1'b0;
+                        end
+
                         if (sample_edge) begin
-                            // Commit the peeked word only when the master clocks it.
-                            if (bit_cnt == 0) begin
-                                tx_pop        <= word_has_data && !tx_fifo_flush;
-                                tx_underrun_p <= !word_has_data;
+                            if (bit_cnt == 6'd0) begin
+                                tx_pop   <= word_has_data && !tx_fifo_flush;
+                                tx_udf_p <= !word_has_data;
                             end
                             rx_shreg <= rx_next;
-                            if (bit_cnt == (DATA_WIDTH[BIT_W-1:0] - 1'b1)) begin
+                            if (bit_cnt == LAST_BIT) begin
                                 rx_push      <= 1'b1;
                                 rx_push_data <= rx_next;
-                                bit_cnt      <= {BIT_W{1'b0}};
+                                bit_cnt      <= 6'd0;
                             end else begin
-                                bit_cnt <= bit_cnt + 1'b1;
+                                bit_cnt <= bit_cnt + 6'd1;
                             end
                         end
 
                         if (shift_edge) begin
-                            if (bit_cnt == 0) begin
+                            if (bit_cnt == 6'd0) begin
                                 word_has_data <= tx_available;
                                 tx_shreg      <= next_word;
                                 spi_miso_o    <= cfg_lsb ? next_word[0] : next_word[DATA_WIDTH-1];
@@ -284,127 +269,25 @@ module spi_slave_core_ext #(
                 end
 
                 default: begin
-                    state      <= ST_IDLE;
-                    bit_cnt    <= {BIT_W{1'b0}};
-                    spi_miso_o <= 1'b0;
                     fsm_err_p  <= 1'b1;
+                    state      <= ST_IDLE;
+                    bit_cnt    <= 6'd0;
+                    spi_miso_o <= 1'b0;
                 end
             endcase
         end
     end
 
-    wire [7:0] err_events = {
+    assign evt_pulse = {
         fsm_err_p,
         1'b0,
         timeout_hit,
         abort_p,
-        tx_underrun_p,
-        rx_fifo_udf,
+        tx_udf_p,
+        1'b0,
         rx_fifo_ovf,
-        tx_fifo_ovf
+        tx_fifo_ovf,
+        xfer_done_p
     };
 
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            err_status <= 8'd0;
-            tx_udf_cnt <= 16'd0;
-            rx_ovf_cnt <= 16'd0;
-        end else begin
-            err_status <= (err_status & ~err_clr) | err_events;
-            if (err_cnt_clr) begin
-                tx_udf_cnt <= 16'd0;
-                rx_ovf_cnt <= 16'd0;
-            end else begin
-                if (tx_underrun_p && (tx_udf_cnt != 16'hFFFF))
-                    tx_udf_cnt <= tx_udf_cnt + 16'd1;
-                if (rx_fifo_ovf && (rx_ovf_cnt != 16'hFFFF))
-                    rx_ovf_cnt <= rx_ovf_cnt + 16'd1;
-            end
-        end
-    end
-
-endmodule
-
-// Direct-instantiation interface retained for legacy users without a watchdog.
-module spi_slave_core #(
-    parameter integer DATA_WIDTH  = 8,
-    parameter integer FIFO_DEPTH  = 16,
-    parameter integer SYNC_STAGES = 2
-) (
-    input  wire                  clk,
-    input  wire                  rst_n,
-    input  wire                  en,
-    input  wire                  tx_fifo_flush,
-    input  wire                  rx_fifo_flush,
-    input  wire                  err_cnt_clr,
-    input  wire                  cpol,
-    input  wire                  cpha,
-    input  wire                  lsb_first,
-    input  wire [DATA_WIDTH-1:0] idle_fill,
-    input  wire                  tx_wr_en,
-    input  wire [DATA_WIDTH-1:0] tx_wr_data,
-    input  wire                  rx_rd_en,
-    output wire [DATA_WIDTH-1:0] rx_rd_data,
-    output wire                  busy,
-    output wire                  tx_full,
-    output wire                  tx_empty,
-    output wire                  tx_almost_full,
-    output wire                  tx_almost_empty,
-    output wire                  rx_full,
-    output wire                  rx_empty,
-    output wire                  rx_almost_full,
-    output wire                  rx_almost_empty,
-    output wire [15:0]           tx_count,
-    output wire [15:0]           rx_count,
-    input  wire [7:0]            err_clr,
-    output wire [7:0]            err_status,
-    output wire [15:0]           tx_udf_cnt,
-    output wire [15:0]           rx_ovf_cnt,
-    input  wire                  spi_cs_n,
-    input  wire                  spi_sclk,
-    input  wire                  spi_mosi,
-    output wire                  spi_miso_o,
-    output wire                  spi_miso_oe_n
-);
-    spi_slave_core_ext #(
-        .DATA_WIDTH(DATA_WIDTH),
-        .FIFO_DEPTH(FIFO_DEPTH),
-        .SYNC_STAGES(SYNC_STAGES)
-    ) u_core (
-        .clk(clk),
-        .rst_n(rst_n),
-        .en(en),
-        .tx_fifo_flush(tx_fifo_flush),
-        .rx_fifo_flush(rx_fifo_flush),
-        .err_cnt_clr(err_cnt_clr),
-        .cpol(cpol),
-        .cpha(cpha),
-        .lsb_first(lsb_first),
-        .idle_fill(idle_fill),
-        .tx_wr_en(tx_wr_en),
-        .tx_wr_data(tx_wr_data),
-        .rx_rd_en(rx_rd_en),
-        .rx_rd_data(rx_rd_data),
-        .busy(busy),
-        .tx_full(tx_full),
-        .tx_empty(tx_empty),
-        .tx_almost_full(tx_almost_full),
-        .tx_almost_empty(tx_almost_empty),
-        .rx_full(rx_full),
-        .rx_empty(rx_empty),
-        .rx_almost_full(rx_almost_full),
-        .rx_almost_empty(rx_almost_empty),
-        .tx_count(tx_count),
-        .rx_count(rx_count),
-        .err_clr(err_clr),
-        .err_status(err_status),
-        .tx_udf_cnt(tx_udf_cnt),
-        .rx_ovf_cnt(rx_ovf_cnt),
-        .spi_cs_n(spi_cs_n),
-        .spi_sclk(spi_sclk),
-        .spi_mosi(spi_mosi),
-        .spi_miso_o(spi_miso_o),
-        .spi_miso_oe_n(spi_miso_oe_n),
-        .timeout_cycles(32'd0)
-    );
 endmodule

@@ -1,0 +1,10 @@
+Vivado 2022.2 SERIAL_SAFE_FSM funcsim + UNISIM primitives + Icarus Verilog SEU Campaign
+Static Audit: ALL 6 FSM modules preserve exact FDPE/FDCE state_reg[0..W-1], 1-hot RTL codebooks verified, all 5 apb_reg_if modules preserve FDCE evt_stat_reg[8].
+PASS PhaseA uart_tx width=6 distance=2 vectors=36 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS PhaseA uart_rx width=6 distance=2 vectors=36 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS PhaseA spi_master_core width=5 distance=2 vectors=25 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS PhaseA spi_slave_core width=2 distance=2 vectors=4 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS PhaseA i2c_master_core width=12 distance=2 vectors=144 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS PhaseA i2c_slave_core width=7 distance=2 vectors=49 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS PhaseB live_active_injections=12/12 recovered, bus_safe=1, EVT_STAT[8]+IRQ W1C ok
+PASS all 306 SEU checks (294 exhaustive codebook + 12 live active)
